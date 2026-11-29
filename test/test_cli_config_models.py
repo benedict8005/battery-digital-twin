@@ -43,10 +43,10 @@ def test_abuse_test_config_reproduces_the_same_run_as_flags(workdir, capsys):
     summary_flags = json.loads((workdir / "abuse_test_summary.json").read_text())
     (workdir / "abuse_test_summary.json").unlink()
 
-    # as_posix(): backslashes in a Windows path would be read as TOML escape sequences.
+    # TOML literal strings ('...') keep Windows backslashes unchanged, so the reports print the same paths.
     cfg = write_config(
         workdir,
-        f'[abuse-test]\ncheckpoints = "{workdir.as_posix()}"\ndata = "{(workdir / "train.csv").as_posix()}"\n',
+        f"[abuse-test]\ncheckpoints = '{workdir}'\ndata = '{workdir / 'train.csv'}'\n",
     )
     main(["abuse-test", "--config", str(cfg)])
     assert capsys.readouterr().out == from_flags
@@ -70,8 +70,8 @@ def test_evaluate_config_reproduces_the_same_run_as_flags(workdir, capsys):
 
     cfg = write_config(
         workdir,
-        f'[evaluate]\ncheckpoints = "{workdir.as_posix()}"\ndata = "{(workdir / "train.csv").as_posix()}"\n'
-        f'held-out-data = "{(workdir / "held_out.csv").as_posix()}"\nno-battery-check = true\n',
+        f"[evaluate]\ncheckpoints = '{workdir}'\ndata = '{workdir / 'train.csv'}'\n"
+        f"held-out-data = '{workdir / 'held_out.csv'}'\nno-battery-check = true\n",
     )
     main(["evaluate", "--config", str(cfg)])
     assert capsys.readouterr().out == from_flags
