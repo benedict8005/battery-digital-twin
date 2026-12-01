@@ -97,6 +97,15 @@ def _cmd_generate(args):
     held_out.to_csv(os.path.join(args.out, "held_out.csv"), index=False)
     logger.info("Wrote %d train rows and %d held-out rows to %s", len(train), len(held_out), args.out)
     logger.info("NOTE: synthetic data, not NASA measurements.")
+    if args.json:
+        result = {
+            "command": "generate-data",
+            "out": args.out,
+            "train_rows": len(train),
+            "held_out_rows": len(held_out),
+            "seed": args.seed,
+        }
+        print(json.dumps(result))
 
 
 def _cmd_train(args):
@@ -425,6 +434,7 @@ def build_parser():
     )
     g.add_argument("--cycles", type=int, default=12, help="cycles per battery (default: %(default)s)")
     g.add_argument("--seed", type=int, default=0, help="random seed of the generator (default: %(default)s)")
+    g.add_argument("--json", action="store_true", help="print one JSON object describing the files written")
     g.set_defaults(func=_cmd_generate)
 
     t = sub.add_parser("train", help="train one model per seed")

@@ -69,3 +69,17 @@ def test_inspect_data_raw_json_carries_the_skip_counts(raw_dataset, capsys):
     assert data["summary"]["skip_counts"] == expected["skip_counts"]
     assert data["summary"]["total_kept"] == expected["total_kept"] == 13
     assert data["summary"]["skip_counts"] == {"file_not_found": 1, "too_short": 2, "low_capacity": 3}
+
+
+def test_generate_data_json_reports_the_rows_written(tmp_path, capsys):
+    import pandas as pd
+
+    out = tmp_path / "syn"
+    argv = ["generate-data", "--out", str(out), "--batteries", "3", "--held-out", "1", "--cycles", "4", "--seed", "5"]
+    text = run(capsys, argv)
+    assert "{" not in text  # text mode prints nothing on stdout
+    data = json.loads(run(capsys, [*argv, "--json"]))
+    assert data["command"] == "generate-data" and data["seed"] == 5
+    assert data["out"] == str(out)
+    assert data["train_rows"] == len(pd.read_csv(out / "train.csv"))
+    assert data["held_out_rows"] == len(pd.read_csv(out / "held_out.csv"))
