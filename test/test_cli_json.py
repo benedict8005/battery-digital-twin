@@ -1,6 +1,7 @@
 """``--json`` prints one machine-readable object for ``simulate`` (no PyTorch needed)."""
 
 import json
+import os
 
 import pytest
 
@@ -83,3 +84,30 @@ def test_generate_data_json_reports_the_rows_written(tmp_path, capsys):
     assert data["out"] == str(out)
     assert data["train_rows"] == len(pd.read_csv(out / "train.csv"))
     assert data["held_out_rows"] == len(pd.read_csv(out / "held_out.csv"))
+
+
+def test_convert_mat_json(tmp_path, capsys):
+    from conftest import write_fake_mat
+
+    mat_dir, out = tmp_path / "mat", tmp_path / "raw"
+    write_fake_mat(mat_dir / "B0005.mat", "B0005")
+    main(["convert-mat", "--mat-dir", str(mat_dir), "--out", str(out), "--json"])
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)  # stdout is exactly one JSON object
+    assert result["command"] == "convert-mat"
+    assert result["out"] == str(out)
+    assert result["cycles"] == sum(result["batteries"].values()) > 0
+    assert list(result["batteries"]) == ["B0005"]
+    assert "B0005:" in captured.err  # the progress lines moved to stderr
+
+
+def test_prepare_data_json(raw_dataset, tmp_path, capsys):
+    out = tmp_path / "processed"
+    main(["prepare-data", "--raw", raw_dataset, "--out", str(out), "--min-capacity-fraction", "0.5", "--json"])
+    captured = capsys.readouterr()
+    result = json.loads(captured.out)
+    assert result["command"] == "prepare-data"
+    assert result["total_kept"] <= result["total_candidates"]
+    assert set(result["skip_counts"]) == {"file_not_found", "too_short", "low_capacity"}
+    assert all(os.path.exists(p) for p in result["outputs"].values())
+    assert "Cycle processing summary" in captured.err

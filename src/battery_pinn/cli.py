@@ -42,10 +42,21 @@ class MissingInputError(SystemExit):
         self.code = EXIT_MISSING
 
 
+def _status_logger(as_json):
+    """Progress lines go to stdout, or to stderr in ``--json`` mode so stdout stays one JSON object."""
+    if as_json:
+        return lambda message: print(message, file=sys.stderr)
+    return print
+
+
 def _cmd_convert_mat(args):
     from battery_pinn.nasa_mat import convert_mat_dir
 
-    convert_mat_dir(args.mat_dir, args.out, battery_ids=args.batteries)
+    as_json = getattr(args, "json", False)
+    meta = convert_mat_dir(args.mat_dir, args.out, battery_ids=args.batteries, log=_status_logger(as_json))
+    if as_json:
+        per_battery = {str(b): int(n) for b, n in meta.groupby("battery_id").size().items()}
+        print(json.dumps({"command": "convert-mat", "out": args.out, "cycles": len(meta), "batteries": per_battery}))
 
 
 def _anchor_subset(text):
@@ -70,12 +81,24 @@ def _fraction(text):
 def _cmd_prepare(args):
     from battery_pinn.etl import run_pipeline
 
-    run_pipeline(
+    as_json = getattr(args, "json", False)
+    summary = run_pipeline(
         args.raw,
         args.out,
+        log=_status_logger(as_json),
         min_capacity_fraction=args.min_capacity_fraction,
         allow_missing_held_out=args.allow_missing_held_out,
     )
+    if as_json:
+        result = {
+            "command": "prepare-data",
+            "out": args.out,
+            "total_candidates": summary["total_candidates"],
+            "total_kept": summary["total_kept"],
+            "skip_counts": summary["skip_counts"],
+            "outputs": summary["outputs"],
+        }
+        print(json.dumps(result, default=_json_default))
 
 
 def _held_out_expectation(args):
@@ -358,6 +381,7 @@ def build_parser():
         "--out", default=config.DEFAULT_RAW_DATA_DIR, help="raw dataset folder to write (default: %(default)s)"
     )
     cm.add_argument("--batteries", nargs="+", default=None, help="convert only these battery IDs")
+    cm.add_argument("--json", action="store_true", help="print one JSON object describing the files written")
     cm.set_defaults(func=_cmd_convert_mat)
 
     pd_ = sub.add_parser(
@@ -395,6 +419,7 @@ def build_parser():
         help="write the tables even if a held-out battery has no data (warning instead "
         "of error); only for legacy-comparison runs",
     )
+    pd_.add_argument("--json", action="store_true", help="print one JSON object describing the tables written")
     pd_.set_defaults(func=_cmd_prepare)
 
     ins = sub.add_parser(
