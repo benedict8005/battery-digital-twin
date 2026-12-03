@@ -120,7 +120,7 @@ def _cmd_generate(args):
     held_out.to_csv(os.path.join(args.out, "held_out.csv"), index=False)
     logger.info("Wrote %d train rows and %d held-out rows to %s", len(train), len(held_out), args.out)
     logger.info("NOTE: synthetic data, not NASA measurements.")
-    if args.json:
+    if getattr(args, "json", False):  # ``demo`` builds its own namespace without it
         result = {
             "command": "generate-data",
             "out": args.out,
