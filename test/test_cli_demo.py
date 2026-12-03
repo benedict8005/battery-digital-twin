@@ -1,6 +1,7 @@
 """``demo`` chains the other commands; run the chain with the models stubbed so nothing is trained."""
 
 import os
+import shutil
 
 import pytest
 
@@ -48,3 +49,21 @@ def test_demo_runs_every_step(tmp_path, train_calls, capsys):
     out = capsys.readouterr().out
     assert "train MAE 1.50 C" in out
     assert "seed0: SAFE" in out
+
+
+def test_demo_config_reproduces_the_same_run_as_flags(tmp_path, train_calls, capsys):
+    work = tmp_path / "work"
+    tables = (work / "data" / "train.csv", work / "data" / "held_out.csv")
+    main(["demo", "--workdir", str(work), "--seeds", "3", "4", "--iterations", "7", "--device", "cpu"])
+    from_flags = capsys.readouterr().out
+    tables_from_flags = [path.read_bytes() for path in tables]
+    shutil.rmtree(work)
+
+    cfg = tmp_path / "run.toml"
+    # A TOML literal string ('...') keeps Windows backslashes unchanged, so both runs print the same paths.
+    cfg.write_text(f"[demo]\nworkdir = '{work}'\nseeds = [3, 4]\niterations = 7\ndevice = 'cpu'\n")
+    main(["demo", "--config", str(cfg)])
+
+    assert capsys.readouterr().out == from_flags
+    assert train_calls[0] == train_calls[1]
+    assert [path.read_bytes() for path in tables] == tables_from_flags
