@@ -8,6 +8,8 @@ names (``n-t`` and ``n_t`` both work)::
     newton-cooling = true
 
 Values from the file only replace the defaults of that command; a flag given on the command line wins.
+Each value passes the same conversion and range checks as the text of the matching flag. On/off options
+take ``true`` or ``false``, and options that accept several values take a list.
 """
 
 import argparse
@@ -64,11 +66,47 @@ def load_config_file(path: str) -> dict[str, dict[str, Any]]:
     return {str(k): {str(o): v for o, v in table.items()} for k, table in raw.items()}
 
 
+def _convert_one(action: argparse.Action, value: Any, where: str) -> Any:
+    """Convert one config value the way argparse converts the text given to the flag of ``action``."""
+    if value is None or isinstance(value, (bool, list, dict)):
+        raise DataValidationError(f"{where}: expected a single value, got {value!r}")
+    convert = action.type
+    if not callable(convert):
+        if not isinstance(value, str):
+            raise DataValidationError(f"{where}: expected text, got {value!r}")
+        converted: Any = value
+    else:
+        try:
+            converted = convert(str(value))
+        except argparse.ArgumentTypeError as exc:
+            raise DataValidationError(f"{where}: {value!r} {exc}") from exc
+        except (TypeError, ValueError) as exc:
+            name = getattr(convert, "__name__", "option")
+            raise DataValidationError(f"{where}: invalid {name} value: {value!r}") from exc
+    if action.choices is not None and converted not in action.choices:
+        raise DataValidationError(f"{where}: {value!r} is not one of {sorted(action.choices)}")
+    return converted
+
+
+def _convert_value(action: argparse.Action, value: Any, where: str) -> Any:
+    """Check a config value against ``action``: a boolean for on/off options, a list for multi-value ones."""
+    if action.nargs == 0:
+        if not isinstance(value, bool):
+            raise DataValidationError(f"{where}: expected true or false, got {value!r}")
+        return value
+    if action.nargs in ("+", "*"):
+        if not isinstance(value, list) or (action.nargs == "+" and not value):
+            raise DataValidationError(f"{where}: expected a non-empty list, got {value!r}")
+        return [_convert_one(action, item, where) for item in value]
+    return _convert_one(action, value, where)
+
+
 def apply_config(parser: argparse.ArgumentParser, path: str) -> None:
     """Make the settings in ``path`` the defaults of the matching commands of ``parser``.
 
-    An unknown command or option raises ``DataValidationError`` naming the file and the key. An option
-    that is required on the command line stops being required once the file supplies it.
+    An unknown command or option, or a value the matching flag would reject, raises ``DataValidationError``
+    naming the file and the key. An option that is required on the command line stops being required once
+    the file supplies it.
     """
     tables = load_config_file(path)
     subparsers = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
@@ -84,11 +122,8 @@ def apply_config(parser: argparse.ArgumentParser, path: str) -> None:
             if dest not in by_dest:
                 raise DataValidationError(f"{path}: [{command}] has unknown option '{key}'")
             action = by_dest[dest]
-            if action.choices is not None and value not in action.choices:
-                raise DataValidationError(
-                    f"{path}: [{command}] {key} = {value!r} is not one of {sorted(action.choices)}"
-                )
+            converted = _convert_value(action, value, f"{path}: [{command}] {key}")
             if action.required:
                 action.required = False
-            updates[dest] = value
+            updates[dest] = converted
         sub.set_defaults(**updates)
