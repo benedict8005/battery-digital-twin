@@ -126,4 +126,6 @@ def apply_config(parser: argparse.ArgumentParser, path: str) -> None:
             if action.required:
                 action.required = False
             updates[dest] = converted
+        if updates.get("verbose") and updates.get("quiet"):
+            raise DataValidationError(f"{path}: [{command}] verbose and quiet cannot both be true")
         sub.set_defaults(**updates)

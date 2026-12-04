@@ -92,3 +92,23 @@ def test_generate_data_status_goes_to_stderr_and_quiet_silences_it(tmp_path, cap
     quiet = capsys.readouterr()
     assert quiet.err == "" and quiet.out == ""
     assert (tmp_path / "b" / "train.csv").is_file()
+
+
+@pytest.mark.parametrize(
+    "setting, flag, level",
+    [("quiet", "-v", logging.DEBUG), ("verbose", "-q", logging.WARNING)],
+)
+def test_a_noise_flag_beats_the_opposite_config_setting(tmp_path, setting, flag, level):
+    cfg = tmp_path / "run.toml"
+    cfg.write_text(f"[simulate]\n{setting} = true\n")
+    main([*SIM, "--config", str(cfg), flag])
+    assert logging.getLogger(LOGGER_NAME).level == level
+
+
+def test_config_with_both_verbose_and_quiet_exits_with_code_2(tmp_path, capsys):
+    cfg = tmp_path / "run.toml"
+    cfg.write_text("[simulate]\nverbose = true\nquiet = true\n")
+    with pytest.raises(SystemExit) as exc:
+        main([*SIM, "--config", str(cfg)])
+    assert exc.value.code == 2
+    assert "cannot both be true" in capsys.readouterr().err

@@ -362,6 +362,17 @@ def _cmd_demo(args):
     _cmd_abuse(argparse.Namespace(checkpoints=out_dir, data=os.path.join(data_dir, "train.csv"), min_models=1))
 
 
+class _NoiseFlag(argparse.Action):
+    """``-v`` / ``-q``: turn this one on and the other off, so a flag beats the opposite config value."""
+
+    def __init__(self, option_strings, dest, help=None):
+        super().__init__(option_strings, dest, nargs=0, default=False, help=help)
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        namespace.verbose = namespace.quiet = False
+        setattr(namespace, self.dest, True)
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="battery-pinn", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
@@ -656,8 +667,8 @@ def build_parser():
 
     for command in sub.choices.values():
         noise = command.add_mutually_exclusive_group()
-        noise.add_argument("-v", "--verbose", action="store_true", help="also print debug messages (to stderr)")
-        noise.add_argument("-q", "--quiet", action="store_true", help="print only warnings and errors (to stderr)")
+        noise.add_argument("-v", "--verbose", action=_NoiseFlag, help="also print debug messages (to stderr)")
+        noise.add_argument("-q", "--quiet", action=_NoiseFlag, help="print only warnings and errors (to stderr)")
         command.add_argument(
             "--config",
             metavar="FILE",
