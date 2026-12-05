@@ -79,6 +79,24 @@ def test_missing_checkpoints_exit_4_for_evaluate_and_abuse_test(tmp_path, capsys
     assert capsys.readouterr().err.count("No checkpoints found") == 2
 
 
+@pytest.mark.parametrize("command", ["train", "evaluate", "abuse-test"])
+def test_missing_data_table_exits_4_for_model_commands(command, tmp_path, capsys):
+    absent = str(tmp_path / "absent.csv")
+    assert exit_code([command, "--data", absent]) == EXIT_MISSING
+    err = capsys.readouterr().err
+    assert f"No such data file: {absent}" in err and "Traceback" not in err
+
+
+def test_missing_held_out_table_exits_4(tmp_path, capsys):
+    from battery_pinn import synthetic
+
+    train, _ = synthetic.generate_train_and_held_out(n_batteries=2, n_held_out=1, cycles_per_battery=2, seed=0)
+    train.to_csv(tmp_path / "train.csv", index=False)
+    absent = str(tmp_path / "absent.csv")
+    assert exit_code(["evaluate", "--data", str(tmp_path / "train.csv"), "--held-out-data", absent]) == EXIT_MISSING
+    assert f"No such data file: {absent}" in capsys.readouterr().err
+
+
 def test_exit_code_reaches_the_operating_system(tmp_path):
     def run(*argv):
         # The package is found through pytest's pythonpath setting, which a child process does not inherit.

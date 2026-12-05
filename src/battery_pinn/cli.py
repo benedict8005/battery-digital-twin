@@ -131,10 +131,18 @@ def _cmd_generate(args):
         print(json.dumps(result))
 
 
+def _load_table(path, **kwargs):
+    """:func:`load_dataset`, with an absent file reported as a missing input."""
+    try:
+        return load_dataset(path, **kwargs)
+    except FileNotFoundError:
+        raise MissingInputError(f"No such data file: {path}. Run `prepare-data` or `generate-data` first.") from None
+
+
 def _cmd_train(args):
+    df = _load_table(args.data)
     from battery_pinn.training import train_ensemble
 
-    df = load_dataset(args.data)
     train_ensemble(
         df,
         args.seeds,
@@ -168,12 +176,12 @@ def _quiet_stdout(as_json):
 
 
 def _cmd_evaluate(args):
-    from battery_pinn.inference import DigitalTwin, evaluate
-
     as_json = getattr(args, "json", False)
     with _quiet_stdout(as_json):
-        train_df = load_dataset(args.data)
-        held_out_df = load_dataset(args.held_out_data, expected_batteries=_held_out_expectation(args))
+        train_df = _load_table(args.data)
+        held_out_df = _load_table(args.held_out_data, expected_batteries=_held_out_expectation(args))
+    from battery_pinn.inference import DigitalTwin, evaluate
+
     models = {}
     for path in _checkpoints(args.checkpoints):
         twin = DigitalTwin(path)
@@ -198,6 +206,9 @@ def _abuse_models(results):
 
 
 def _cmd_abuse(args):
+    as_json = getattr(args, "json", False)
+    with _quiet_stdout(as_json):
+        train_df = _load_table(args.data)
     from battery_pinn.inference import (
         CRITERIA,
         DigitalTwin,
@@ -207,9 +218,6 @@ def _cmd_abuse(args):
         summarise_ensemble,
     )
 
-    as_json = getattr(args, "json", False)
-    with _quiet_stdout(as_json):
-        train_df = load_dataset(args.data)
     paths = _checkpoints(args.checkpoints)
     if len(paths) < args.min_models:
         raise MissingInputError(
