@@ -97,6 +97,21 @@ def test_missing_held_out_table_exits_4(tmp_path, capsys):
     assert f"No such data file: {absent}" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    "argv, expected",
+    [
+        (["convert-mat", "--mat-dir", "absent", "--out", "out"], "No B*.mat files found in absent"),
+        (["inspect-data", "--raw", "absent"], "metadata.csv not found"),
+    ],
+)
+def test_missing_raw_input_exits_4(argv, expected, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert exit_code(argv) == EXIT_MISSING
+    err = capsys.readouterr().err
+    assert expected in err and "Traceback" not in err
+    assert not (tmp_path / "out").exists()
+
+
 def test_exit_code_reaches_the_operating_system(tmp_path):
     def run(*argv):
         # The package is found through pytest's pythonpath setting, which a child process does not inherit.

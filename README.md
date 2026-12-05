@@ -305,7 +305,7 @@ thresholds, table names, default paths and the default training protocol
 | 1 | unexpected error (a bug); Python prints a traceback |
 | 2 | bad flags or config file |
 | 3 | a data file failed validation; the message names the file, column and row |
-| 4 | a needed input is missing (processed table, checkpoints); the message says which command to run first |
+| 4 | a needed input is missing (data table, raw files, checkpoints); the message says what was not found |
 
 Errors go to stderr; results stay on stdout.
 

@@ -53,7 +53,10 @@ def _cmd_convert_mat(args):
     from battery_pinn.nasa_mat import convert_mat_dir
 
     as_json = getattr(args, "json", False)
-    meta = convert_mat_dir(args.mat_dir, args.out, battery_ids=args.batteries, log=_status_logger(as_json))
+    try:
+        meta = convert_mat_dir(args.mat_dir, args.out, battery_ids=args.batteries, log=_status_logger(as_json))
+    except FileNotFoundError as exc:
+        raise MissingInputError(str(exc)) from None
     if as_json:
         per_battery = {str(b): int(n) for b, n in meta.groupby("battery_id").size().items()}
         print(json.dumps({"command": "convert-mat", "out": args.out, "cycles": len(meta), "batteries": per_battery}))
@@ -270,7 +273,10 @@ def _cmd_inspect(args):
     from battery_pinn.report import format_report, inspect_file, inspect_raw
 
     if args.raw:
-        summary = inspect_raw(args.raw)
+        try:
+            summary = inspect_raw(args.raw)
+        except FileNotFoundError as exc:
+            raise MissingInputError(str(exc)) from None
         if args.json:
             print(json.dumps({"command": "inspect-data", "raw": args.raw, "summary": summary}, default=_json_default))
         else:
