@@ -128,3 +128,32 @@ def test_exit_code_reaches_the_operating_system(tmp_path):
 
 def test_exit_codes_are_public():
     assert {"EXIT_OK", "EXIT_USAGE", "EXIT_DATA", "EXIT_MISSING", "MissingInputError"} <= set(cli.__all__)
+
+
+@pytest.mark.parametrize(
+    "flags, fragment",
+    [
+        (["--n-x", "1"], "--n-x"),
+        (["--n-x", "2"], "--n-x"),
+        (["--n-t", "0"], "--n-t"),
+        (["--duration", "-5"], "--duration"),
+        (["--duration", "0"], "--duration"),
+    ],
+)
+def test_simulate_out_of_range_values_are_usage_errors(flags, fragment, capsys):
+    assert exit_code(["simulate", *flags]) == EXIT_USAGE
+    err = capsys.readouterr().err
+    assert fragment in err
+    assert "Traceback" not in err
+
+
+def test_simulate_smallest_accepted_grid_still_runs(capsys):
+    assert main(["simulate", "--n-x", "3", "--n-t", "1", "--duration", "1"]) is None
+    assert capsys.readouterr().out
+
+
+def test_simulate_out_of_range_value_from_a_config_file_is_a_usage_error(tmp_path, capsys):
+    cfg = tmp_path / "run.toml"
+    cfg.write_text("[simulate]\nn-x = 1\n")
+    assert exit_code(["simulate", "--config", str(cfg)]) == EXIT_USAGE
+    assert "--n-x" in capsys.readouterr().err

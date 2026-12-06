@@ -298,6 +298,17 @@ def _cmd_inspect(args):
         print(format_report(report, title=path))
 
 
+def _simulate_usage_problem(args):
+    """Return a message when a ``simulate`` value is outside what the solver accepts, else None."""
+    if args.n_x < 3:
+        return f"argument --n-x: must be at least 3, got {args.n_x}"
+    if args.n_t < 1:
+        return f"argument --n-t: must be at least 1, got {args.n_t}"
+    if not args.duration > 0:
+        return f"argument --duration: must be positive, got {args.duration:g}"
+    return None
+
+
 def _cmd_simulate(args):
     from battery_pinn.fdm import joule_source, solve_heat, solve_heat_sei
 
@@ -658,7 +669,7 @@ def build_parser():
         help="log10 of the SEI pre-exponential factor; adds SEI decay and its heat and prints c",
     )
     sm.add_argument("--json", action="store_true", help="print one JSON object instead of the text table")
-    sm.set_defaults(func=_cmd_simulate)
+    sm.set_defaults(func=_cmd_simulate, check=_simulate_usage_problem)
 
     d = sub.add_parser("demo", help="generate data, train briefly, evaluate, abuse-test")
     d.add_argument(
@@ -709,6 +720,9 @@ def main(argv=None):
             parser.exit(EXIT_USAGE, f"{parser.prog}: error: {exc}\n")
     args = parser.parse_args(argv)
     configure_logging(verbose=args.verbose, quiet=args.quiet)
+    problem = getattr(args, "check", lambda _args: None)(args)
+    if problem is not None:
+        parser.error(problem)
     try:
         args.func(args)
     except DataValidationError as exc:
