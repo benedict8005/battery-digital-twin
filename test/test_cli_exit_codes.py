@@ -126,8 +126,40 @@ def test_exit_code_reaches_the_operating_system(tmp_path):
     assert missing.returncode == EXIT_MISSING and "Traceback" not in missing.stderr
 
 
+def test_prepare_data_missing_raw_folder_exits_4_from_the_process_entry_point(tmp_path, capsys):
+    argv = ["prepare-data", "--raw", str(tmp_path / "nope"), "--out", str(tmp_path / "out")]
+    with pytest.raises(FileNotFoundError, match="metadata.csv"):
+        cli.main(argv)  # library callers still see the original exception
+    with pytest.raises(SystemExit) as info:
+        cli.run(argv)
+    assert info.value.code == EXIT_MISSING
+    err = capsys.readouterr().err
+    assert "metadata.csv" in err and "Traceback" not in err
+    assert not (tmp_path / "out").exists()
+
+
+def test_prepare_data_missing_raw_folder_exits_4_in_a_real_process(tmp_path):
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join([SRC, os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)}
+    done = subprocess.run(
+        [sys.executable, "-m", "battery_pinn", "prepare-data", "--raw", "nope", "--out", "out"],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=tmp_path,
+    )
+    assert done.returncode == EXIT_MISSING and "Traceback" not in done.stderr
+
+
+def test_run_passes_success_and_other_exit_codes_through(capsys):
+    cli.run(SIM)
+    assert capsys.readouterr().out
+    with pytest.raises(SystemExit) as info:
+        cli.run(["simulate", "--bogus"])
+    assert info.value.code == EXIT_USAGE
+
+
 def test_exit_codes_are_public():
-    assert {"EXIT_OK", "EXIT_USAGE", "EXIT_DATA", "EXIT_MISSING", "MissingInputError"} <= set(cli.__all__)
+    assert {"EXIT_OK", "EXIT_USAGE", "EXIT_DATA", "EXIT_MISSING", "MissingInputError", "run"} <= set(cli.__all__)
 
 
 @pytest.mark.parametrize(

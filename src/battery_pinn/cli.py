@@ -24,6 +24,7 @@ __all__ = [
     "MissingInputError",
     "build_parser",
     "main",
+    "run",
 ]
 
 #: Exit codes. Any other uncaught exception is a bug and ends with Python's default 1 and a traceback.
@@ -733,5 +734,19 @@ def main(argv=None):
         raise
 
 
+def run(argv=None):
+    """Process entry point: :func:`main`, with a missing file ending in :data:`EXIT_MISSING`.
+
+    :func:`main` lets a ``FileNotFoundError`` from a library call propagate so that Python callers
+    can catch it. A process started as ``python -m battery_pinn`` or ``battery-pinn`` turns it into
+    one ``error:`` line and exit code 4 instead of a traceback.
+    """
+    try:
+        main(argv)
+    except FileNotFoundError as exc:
+        print(f"{build_parser().prog}: error: {exc}", file=sys.stderr)
+        raise SystemExit(EXIT_MISSING) from None
+
+
 if __name__ == "__main__":
-    main()
+    run()

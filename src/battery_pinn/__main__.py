@@ -1,4 +1,4 @@
-from battery_pinn.cli import main
+from battery_pinn.cli import run
 
 if __name__ == "__main__":
-    main()
+    run()

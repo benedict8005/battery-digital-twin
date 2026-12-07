@@ -23,7 +23,7 @@ dependencies = [
 dev = ["pytest", "hypothesis", "pytest-cov", "ruff", "mypy", "pandas-stubs", "scipy-stubs", "pyyaml", "types-PyYAML"]
 
 [project.scripts]
-battery-pinn = "battery_pinn.cli:main"
+battery-pinn = "battery_pinn.cli:run"
 
 [tool.setuptools.packages.find]
 where = ["src"]
