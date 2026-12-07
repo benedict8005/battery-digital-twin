@@ -14,8 +14,20 @@ from battery_pinn.checkpoint import save_checkpoint
 from battery_pinn.data import build_points_and_targets, representative_profile
 from battery_pinn.identifiability import assess_log_a_sei, format_assessment, spread_initial_values
 from battery_pinn.interpolation import DischargeProfile
+from battery_pinn.logging_setup import status_logger
 from battery_pinn.ocv import fit_ocv_coeffs
 from battery_pinn.physics import make_pde, make_thermal_variables, recommended_log_a_sei
+
+status = status_logger("training")  # ``logger`` is the loss recorder inside train_one_seed
+
+__all__ = [
+    "LossTermLogger",
+    "loss_breakdown",
+    "predict",
+    "select_anchor_subset",
+    "train_ensemble",
+    "train_one_seed",
+]
 
 
 class LossTermLogger(dde.callbacks.Callback):
@@ -128,7 +140,7 @@ def train_one_seed(
     torch.manual_seed(seed)
     np.random.seed(seed)
     device = device_selection.activate(device_selection.resolve_device(device))
-    print(f"Training on {device_selection.describe(device)}")
+    status.info("Training on %s", device_selection.describe(device))
 
     df_agg = representative_profile(df)
     profile = DischargeProfile(df_agg, device=device)
@@ -152,7 +164,7 @@ def train_one_seed(
         "fix_log_a_sei": fix_log_a_sei,
     }
     if any(options.values()) or fix_log_a_sei is not None:
-        print("Physics options: " + ", ".join(f"{k}={v}" for k, v in options.items()))
+        status.info("Physics options: %s", ", ".join(f"{k}={v}" for k, v in options.items()))
 
     param_geom = dde.geometry.Hypercube(xmin=config.PARAM_BOUNDS_MIN, xmax=config.PARAM_BOUNDS_MAX)
     geomtime = dde.geometry.GeometryXTime(param_geom, dde.geometry.TimeDomain(0, 1))
@@ -166,9 +178,11 @@ def train_one_seed(
     obs_points, obs_values = build_points_and_targets(df)
     subset = select_anchor_subset(len(obs_points), anchor_subset, seed)
     fit_points, fit_values = (obs_points, obs_values) if subset is None else (obs_points[subset], obs_values[subset])
-    print(
-        f"Observation points: {len(obs_points)}; used as anchors / data fit: {len(fit_points)}"
-        + ("" if subset is None else f" (anchor subset, seed {seed})")
+    status.info(
+        "Observation points: %d; used as anchors / data fit: %d%s",
+        len(obs_points),
+        len(fit_points),
+        "" if subset is None else f" (anchor subset, seed {seed})",
     )
     observe_T = dde.icbc.PointSetBC(fit_points, fit_values.reshape(-1, 1), component=0)
 
@@ -205,7 +219,7 @@ def train_one_seed(
                 raise FloatingPointError("non-finite network weights after L-BFGS")
         except (IndexError, RuntimeError, FloatingPointError) as exc:
             lbfgs_error = f"{type(exc).__name__}: {exc}"
-            print(f"WARNING: L-BFGS refinement aborted ({lbfgs_error}); keeping the Adam result.")
+            status.warning("WARNING: L-BFGS refinement aborted (%s); keeping the Adam result.", lbfgs_error)
             net.load_state_dict(adam_state)
             with torch.no_grad():
                 for var, saved in zip(trainable, adam_extra):
@@ -220,8 +234,8 @@ def train_one_seed(
     final_losses = {k: float(history.iloc[-1][k]) for k in config.LOSS_TERM_NAMES} if len(history) else {}
     breakdown = loss_breakdown(final_losses) if final_losses else None
     if breakdown:
-        print("Final weighted loss terms: " + ", ".join(f"{k}={v:.3e}" for k, v in final_losses.items()))
-        print(f"Dominant term: {breakdown['dominant']} ({100 * breakdown['dominant_share']:.0f}% of the total)")
+        status.info("Final weighted loss terms: %s", ", ".join(f"{k}={v:.3e}" for k, v in final_losses.items()))
+        status.info("Dominant term: %s (%.0f%% of the total)", breakdown["dominant"], 100 * breakdown["dominant_share"])
 
     path = os.path.join(out_dir, f"battery_pinn_model_seed{seed}.pt")
     # Checkpoints are always stored as CPU tensors so they load anywhere.
@@ -258,11 +272,15 @@ def train_ensemble(df, seeds, out_dir, a_sei_init_spread=0.0, log_a_sei_init=Non
         inits = spread_initial_values(len(seeds), a_sei_init_spread, recommended_log_a_sei())
     results = []
     for i, (seed, init) in enumerate(zip(seeds, inits)):
-        print(f"\n=== Training seed {seed} ({i + 1}/{len(seeds)}), log10(A_sei) init {init:.3f} ===")
+        status.info("\n=== Training seed %s (%d/%d), log10(A_sei) init %.3f ===", seed, i + 1, len(seeds), init)
         res = train_one_seed(df, seed, out_dir, log_a_sei_init=init, **kwargs)
-        print(
-            f"Seed {seed}: A_sei={res['A_sei']:.2e} (log10 {res['log10_A_sei']:.3f}, started {init:.3f}), "
-            f"train MAE ~{res['train_mae_c']:.2f} C"
+        status.info(
+            "Seed %s: A_sei=%.2e (log10 %.3f, started %.3f), train MAE ~%.2f C",
+            seed,
+            res["A_sei"],
+            res["log10_A_sei"],
+            init,
+            res["train_mae_c"],
         )
         results.append(res)
     os.makedirs(out_dir, exist_ok=True)
@@ -271,5 +289,5 @@ def train_ensemble(df, seeds, out_dir, a_sei_init_spread=0.0, log_a_sei_init=Non
     assessment = assess_log_a_sei([r["log10_A_sei"] for r in results], [r["log10_A_sei_init"] for r in results])
     with open(os.path.join(out_dir, "identifiability.json"), "w") as f:
         json.dump(assessment, f, indent=2)
-    print("\n" + format_assessment(assessment))
+    status.info("\n%s", format_assessment(assessment))
     return results
