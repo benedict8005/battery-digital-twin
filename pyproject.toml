@@ -8,7 +8,25 @@ version = "0.1.0"
 description = "Physics-informed neural network digital twin for lithium-ion battery temperature and SEI stability"
 readme = "README.md"
 license = {text = "MIT"}
+authors = [{name = "Benedict Ohazulike", email = "benedictohazulike8005@gmail.com"}]
 requires-python = ">=3.10"
+keywords = ["battery", "lithium-ion", "physics-informed neural network", "PINN", "digital twin", "SEI", "DeepXDE"]
+# No license classifier: the licence is declared above, and recent setuptools deprecates
+# licence classifiers in favour of that field.
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
 dependencies = [
     "torch",
     "deepxde",
@@ -18,6 +36,12 @@ dependencies = [
     "matplotlib",
     "tomli; python_version < '3.11'",
 ]
+
+[project.urls]
+Homepage = "https://github.com/benedict8005/battery-digital-twin"
+Repository = "https://github.com/benedict8005/battery-digital-twin"
+Issues = "https://github.com/benedict8005/battery-digital-twin/issues"
+Changelog = "https://github.com/benedict8005/battery-digital-twin/blob/main/docs/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest", "hypothesis", "pytest-cov", "ruff", "mypy", "pandas-stubs", "scipy-stubs", "pyyaml", "types-PyYAML"]
