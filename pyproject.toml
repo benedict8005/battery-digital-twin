@@ -44,6 +44,9 @@ Issues = "https://github.com/benedict8005/battery-digital-twin/issues"
 Changelog = "https://github.com/benedict8005/battery-digital-twin/blob/main/docs/CHANGELOG.md"
 
 [project.optional-dependencies]
+# Reading a --config file written in YAML (TOML needs nothing extra).
+yaml = ["pyyaml"]
+# Everything needed to run the tests, linters and type checker; includes every extra above.
 dev = ["pytest", "hypothesis", "pytest-cov", "ruff", "mypy", "pandas-stubs", "scipy-stubs", "pyyaml", "types-PyYAML"]
 
 [project.scripts]

@@ -18,6 +18,14 @@ else:  # pragma: no cover - exercised on Python 3.10 only
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 INIT = ROOT / "src" / "battery_pinn" / "__init__.py"
+EXTRAS = PROJECT.get("optional-dependencies", {})
+
+
+def _requirement_name(requirement):
+    """Project name of a PEP 508 requirement string, normalised as pip compares names."""
+    match = re.match(r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)", requirement)
+    assert match, f"cannot read a project name from {requirement!r}"
+    return re.sub(r"[-_.]+", "-", match.group(1)).lower()
 
 
 def _minimum_python():
@@ -107,3 +115,30 @@ def test_console_script_target_exists():
     path = ROOT / "src" / pathlib.Path(*module.split(".")).with_suffix(".py")
     assert path.is_file()
     assert re.search(rf"^def {func}\(", path.read_text(encoding="utf-8"), re.MULTILINE)
+
+
+def test_extras_are_named_in_lowercase_and_not_empty():
+    assert "dev" in EXTRAS
+    for name, requirements in EXTRAS.items():
+        assert re.fullmatch(r"[a-z][a-z0-9-]*", name), f"extra {name!r} should be lowercase"
+        assert requirements, f"extra [{name}] lists no requirements"
+
+
+def test_dev_extra_includes_every_other_extra():
+    # ``pip install -e ".[dev]"`` is the documented setup, so it must pull in everything the
+    # other extras add; otherwise some tests would silently skip on a developer's machine.
+    dev = {_requirement_name(r) for r in EXTRAS["dev"]}
+    for name, requirements in EXTRAS.items():
+        missing = {_requirement_name(r) for r in requirements} - dev
+        assert not missing, f"[dev] lacks {sorted(missing)} from the [{name}] extra"
+
+
+def test_extras_named_in_source_messages_exist():
+    # Error messages tell users to ``pip install 'battery-pinn[<extra>]'``; that extra must exist.
+    pattern = re.compile(re.escape(PROJECT["name"]) + r"\[([a-z0-9,-]+)\]")
+    named = set()
+    for path in (ROOT / "src").rglob("*.py"):
+        for match in pattern.finditer(path.read_text(encoding="utf-8")):
+            named.update(match.group(1).split(","))
+    assert named, "expected at least one install hint that names an extra"
+    assert named <= set(EXTRAS), f"source names unknown extras: {sorted(named - set(EXTRAS))}"

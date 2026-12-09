@@ -19,6 +19,8 @@ who want a runnable, tested example of physics-informed modelling of battery deg
 - **Python 3.10 or newer** (3.12 recommended).
 - PyTorch, DeepXDE, NumPy, pandas, SciPy, Matplotlib -- all installed by `pip install -e ".[dev]"`
   (or `pip install -r requirements.txt`).
+- Optional: PyYAML, only for `--config` files written in YAML (TOML works without it). Install it
+  with `pip install -e ".[yaml]"`; the `dev` extra already includes it.
 - For real data: the cleaned NASA battery dataset on local disk (see [Data layout](#data-layout)).
   The synthetic demo needs no data at all.
 
