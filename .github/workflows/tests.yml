@@ -93,3 +93,41 @@ jobs:
         run: ruff format --check .
       - name: mypy
         run: mypy
+
+  package:
+    # Build the sdist and wheel, then install the wheel in a fresh virtual environment and run
+    # the whole suite against it. Clearing pytest's pythonpath setting and running from the
+    # checkout means the tests import the installed package, never src/ (test_installed_wheel.py
+    # checks this).
+    name: build and test the wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DDE_BACKEND: pytorch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip build twine
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Check the distribution metadata
+        run: twine check --strict dist/*
+      - name: Install the wheel in a fresh environment
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel-env"
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pip install "$(ls dist/*.whl)[dev]"
+      - name: Run tests against the installed wheel
+        env:
+          BATTERY_PINN_TEST_INSTALLED: "1"
+        run: |
+          "$RUNNER_TEMP/wheel-env/bin/python" -c "import battery_pinn; print(battery_pinn.__file__)"
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pytest -q -ra -o pythonpath= -p no:cacheprovider
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/

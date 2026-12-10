@@ -47,7 +47,7 @@ Changelog = "https://github.com/benedict8005/battery-digital-twin/blob/main/docs
 # Reading a --config file written in YAML (TOML needs nothing extra).
 yaml = ["pyyaml"]
 # Everything needed to run the tests, linters and type checker; includes every extra above.
-dev = ["pytest", "hypothesis", "pytest-cov", "ruff", "mypy", "pandas-stubs", "scipy-stubs", "pyyaml", "types-PyYAML"]
+dev = ["pytest", "hypothesis", "pytest-cov", "ruff", "mypy", "pandas-stubs", "scipy-stubs", "pyyaml", "types-PyYAML", "build"]
 
 [project.scripts]
 battery-pinn = "battery_pinn.cli:run"

@@ -37,3 +37,7 @@ runs/
 .coverage
 coverage.xml
 htmlcov/
+
+# --- Build outputs (python -m build) ---
+/build/
+/dist/
