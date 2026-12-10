@@ -12,6 +12,19 @@ from battery_pinn.cli import EXIT_DATA, EXIT_MISSING, EXIT_OK, EXIT_USAGE, main
 
 SRC = str(pathlib.Path(__file__).resolve().parents[1] / "src")
 
+
+def child_env():
+    """Environment for a child Python process that must import the package under test.
+
+    The package is found through pytest's pythonpath setting, which a child process does not
+    inherit, so ``src/`` goes on its PYTHONPATH. When the suite runs against an installed
+    wheel (``BATTERY_PINN_TEST_INSTALLED=1``) the child must import that wheel instead.
+    """
+    if os.environ.get("BATTERY_PINN_TEST_INSTALLED") == "1":
+        return dict(os.environ)
+    return {**os.environ, "PYTHONPATH": os.pathsep.join([SRC, os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)}
+
+
 SIM = ["simulate", "--duration", "60", "--n-x", "5", "--n-t", "10"]
 
 
@@ -114,10 +127,8 @@ def test_missing_raw_input_exits_4(argv, expected, tmp_path, monkeypatch, capsys
 
 def test_exit_code_reaches_the_operating_system(tmp_path):
     def run(*argv):
-        # The package is found through pytest's pythonpath setting, which a child process does not inherit.
-        env = {**os.environ, "PYTHONPATH": os.pathsep.join([SRC, os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)}
         return subprocess.run(
-            [sys.executable, "-m", "battery_pinn", *argv], capture_output=True, text=True, env=env, cwd=tmp_path
+            [sys.executable, "-m", "battery_pinn", *argv], capture_output=True, text=True, env=child_env(), cwd=tmp_path
         )
 
     assert run(*SIM).returncode == 0
@@ -139,12 +150,11 @@ def test_prepare_data_missing_raw_folder_exits_4_from_the_process_entry_point(tm
 
 
 def test_prepare_data_missing_raw_folder_exits_4_in_a_real_process(tmp_path):
-    env = {**os.environ, "PYTHONPATH": os.pathsep.join([SRC, os.environ.get("PYTHONPATH", "")]).rstrip(os.pathsep)}
     done = subprocess.run(
         [sys.executable, "-m", "battery_pinn", "prepare-data", "--raw", "nope", "--out", "out"],
         capture_output=True,
         text=True,
-        env=env,
+        env=child_env(),
         cwd=tmp_path,
     )
     assert done.returncode == EXIT_MISSING and "Traceback" not in done.stderr
