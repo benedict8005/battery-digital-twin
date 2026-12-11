@@ -19,6 +19,8 @@ who want a runnable, tested example of physics-informed modelling of battery deg
 - **Python 3.10 or newer** (3.12 recommended).
 - PyTorch, DeepXDE, NumPy, pandas, SciPy, Matplotlib -- all installed by `pip install -e ".[dev]"`
   (or `pip install -r requirements.txt`).
+- Optional: PyYAML, only for `--config` files written in YAML (TOML works without it). Install it
+  with `pip install -e ".[yaml]"`; the `dev` extra already includes it.
 - For real data: the cleaned NASA battery dataset on local disk (see [Data layout](#data-layout)).
   The synthetic demo needs no data at all.
 
@@ -342,6 +344,19 @@ Python 3.12 (plus Python 3.10 on Ubuntu), installing CPU-only PyTorch, and once 
 without PyTorch/DeepXDE to keep the skip path working. The test session pins PyTorch's default
 device to the CPU so results do not depend on the runner's GPU.
 
+A further job builds the sdist and wheel with `python -m build`, checks them with `twine check`,
+installs the wheel in a fresh virtual environment and runs the whole suite against it. To do the
+same locally, run the tests from the checkout with the source folder taken off the path:
+
+```bash
+python -m build
+python -m venv /tmp/wheel-env && /tmp/wheel-env/bin/pip install "$(ls dist/*.whl)[dev]"
+BATTERY_PINN_TEST_INSTALLED=1 /tmp/wheel-env/bin/python -m pytest -q -o pythonpath=
+```
+
+With `BATTERY_PINN_TEST_INSTALLED=1`, `test/test_installed_wheel.py` confirms that the package
+really came from the installation and that the wheel ships every module and `py.typed`.
+
 ### Independent physics check
 
 `battery_pinn.fdm` is a NumPy finite-difference solver for the same 1-D heat equation,
@@ -422,7 +437,9 @@ config module.
 ## Roadmap
 
 Planned work is in [ROADMAP.md](ROADMAP.md): code quality, an independent physics check,
-data tooling, a stable API and command line, and packaging and documentation.
+data tooling, a stable API and command line, and packaging and documentation. How to set up a
+development copy, which checks a change must pass and how pull requests are organised is in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
