@@ -437,7 +437,9 @@ config module.
 ## Roadmap
 
 Planned work is in [ROADMAP.md](ROADMAP.md): code quality, an independent physics check,
-data tooling, a stable API and command line, and packaging and documentation.
+data tooling, a stable API and command line, and packaging and documentation. How to set up a
+development copy, which checks a change must pass and how pull requests are organised is in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 
