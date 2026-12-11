@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in the package or the command line does not work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please do not attach NASA data files or model checkpoints;
+        a description of the data (battery IDs, number of cycles) is enough.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you expected to happen and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command or code
+      description: The exact `python -m battery_pinn ...` command, or a short Python snippet, that shows the problem.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output and exit code
+      description: The full output, including any traceback or `error:` line, and the exit code (`echo $?` on Linux and macOS, `echo %ERRORLEVEL%` on Windows).
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      description: From `pip show battery-pinn`, or the commit you are on if you work from a checkout.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, Python version, and PyTorch and DeepXDE versions if installed.
+      placeholder: |
+        OS: Ubuntu 24.04
+        Python: 3.12.3
+        torch: 2.5.1 (CPU)
+        deepxde: 1.13.0
+    validations:
+      required: true
