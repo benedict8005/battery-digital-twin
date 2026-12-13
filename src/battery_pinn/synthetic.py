@@ -25,6 +25,13 @@ def _ocv(soc_frac):
 
 
 def generate_cells(n_batteries=8, cycles_per_battery=12, seed=0, noise_c=0.2):
+    """Generate a synthetic processed table with the columns of :data:`~battery_pinn.config.PROCESSED_COLUMNS`.
+
+    Each battery (``S0001``, ``S0002``, ...) takes its ambient temperature from
+    ``AMBIENT_GROUPS_C`` in turn and fades over ``cycles_per_battery`` constant-current
+    discharges of ``BINS_PER_CYCLE`` bins each. ``noise_c`` is the standard deviation of the
+    temperature noise in degrees Celsius; ``seed`` makes the result reproducible.
+    """
     rng = np.random.default_rng(seed)
     rows = []
     for b in range(n_batteries):

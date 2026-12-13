@@ -35,6 +35,11 @@ def save_checkpoint(path, state_dict, log_a_sei, ocv_coeffs, physics=None):
 
 
 def load_checkpoint(path):
+    """Load a checkpoint written by :func:`save_checkpoint` onto the CPU.
+
+    Returns the checkpoint dict. Raises ``RuntimeError`` naming the file when any of
+    :data:`REQUIRED_KEYS` is missing (a checkpoint from an older, incompatible version).
+    """
     checkpoint = torch.load(path, map_location=torch.device("cpu"))
     if not (isinstance(checkpoint, dict) and all(k in checkpoint for k in REQUIRED_KEYS)):
         raise RuntimeError(f"{path}: incompatible checkpoint (expected keys {REQUIRED_KEYS}). Retrain to produce one.")

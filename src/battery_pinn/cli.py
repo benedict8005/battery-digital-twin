@@ -400,6 +400,7 @@ class _NoiseFlag(argparse.Action):
 
 
 def build_parser():
+    """Build the ``battery-pinn`` argument parser with one subcommand per command."""
     p = argparse.ArgumentParser(prog="battery-pinn", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -712,6 +713,13 @@ def _config_path(argv):
 
 
 def main(argv=None):
+    """Run one command from ``argv`` (``sys.argv[1:]`` when ``None``).
+
+    Applies a ``--config`` file and the logging options, then calls the command. A data file
+    that fails validation ends the process with :data:`EXIT_DATA`, a missing input with
+    :data:`EXIT_MISSING` (:class:`MissingInputError`) and a bad flag or config value with
+    :data:`EXIT_USAGE`.
+    """
     parser = build_parser()
     path = _config_path(sys.argv[1:] if argv is None else argv)
     if path is not None:

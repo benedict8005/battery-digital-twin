@@ -162,6 +162,7 @@ def summarise_ensemble(results):
 
 
 def format_ensemble_summary(summary):
+    """Format a :func:`summarise_ensemble` result as the text printed by ``abuse-test``."""
     c, k = summary["verdict_counts"], summary["criterion_counts"]
     lines = [
         f"Abuse-test ensemble ({summary['n']} models): {c['DANGER']} DANGER / {c['WARNING']} WARNING / {c['SAFE']} SAFE"
