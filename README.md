@@ -365,6 +365,21 @@ checked against analytical cases in `test/test_fdm.py`. `python -m battery_pinn 
 without any model. Tolerances and the equation are in
 [`docs/finite_difference_check.md`](docs/finite_difference_check.md).
 
+### Documentation
+
+`docs/` holds a Sphinx site whose API reference is generated from the docstrings of every
+module. Build it with:
+
+```bash
+pip install -e ".[docs]"          # or the dev extra, which includes it
+sphinx-build -W docs docs/_build  # -W: any warning fails the build
+```
+
+and open `docs/_build/index.html`. The build imports each module, so the package's own
+dependencies (CPU-only PyTorch is enough) must be installed. `test/test_docs.py` builds the
+site in a temporary folder and checks that every function and class in each module's `__all__`
+appears in the reference.
+
 ### Coverage
 
 ```bash
@@ -386,7 +401,8 @@ src/battery_pinn/   config, nasa_mat (.mat -> CSV), etl (raw -> train/held_out),
                     device, cli
 scripts/            run_baseline.sh, run_validation.sh, make_results_table.py (-> docs/RESULTS.md)
 test/               pytest suite
-docs/               CHANGELOG.md, RESULTS.md / RESULTS.json, baseline_protocol.md, baseline_notes.md
+docs/               Sphinx site (conf.py, index.rst, api/), CHANGELOG.md, RESULTS.md / RESULTS.json,
+                    baseline_protocol.md, baseline_notes.md
 data/               placeholder; raw, processed and generated data are not committed
 ```
 

@@ -41,3 +41,6 @@ htmlcov/
 # --- Build outputs (python -m build) ---
 /build/
 /dist/
+
+# --- Documentation build (sphinx-build docs docs/_build) ---
+/docs/_build/

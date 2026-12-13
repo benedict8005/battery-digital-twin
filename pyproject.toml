@@ -46,8 +46,10 @@ Changelog = "https://github.com/benedict8005/battery-digital-twin/blob/main/docs
 [project.optional-dependencies]
 # Reading a --config file written in YAML (TOML needs nothing extra).
 yaml = ["pyyaml"]
+# Building the documentation site in docs/ (sphinx-build -W docs docs/_build).
+docs = ["sphinx>=7"]
 # Everything needed to run the tests, linters and type checker; includes every extra above.
-dev = ["pytest", "hypothesis", "pytest-cov", "ruff", "mypy", "pandas-stubs", "scipy-stubs", "pyyaml", "types-PyYAML", "build"]
+dev = ["pytest", "hypothesis", "pytest-cov", "ruff", "mypy", "pandas-stubs", "scipy-stubs", "pyyaml", "types-PyYAML", "build", "sphinx>=7"]
 
 [project.scripts]
 battery-pinn = "battery_pinn.cli:run"
