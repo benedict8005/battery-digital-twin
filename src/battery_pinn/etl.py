@@ -392,6 +392,7 @@ def process_cycle(
     return agg, None
 
 
+#: Reasons :func:`build_feature_table` gives for leaving a cycle out, in report order.
 SKIP_REASONS = ("file_not_found", "too_short", "low_capacity")
 
 

@@ -102,11 +102,13 @@ def abuse_test(twin, train_df, soh=0.8, re=0.5, ambient_start=25.0, ambient_end=
     }
 
 
+#: Caveats printed with every abuse-test verdict.
 CAVEATS = (
     f"core temperature is UNVALIDATED (inferred through the physics, never compared with an internal sensor); "
     f"the verdict EXCLUDES ambient > {config.AMBIENT_TRAINED_MAX_C:.0f} °C (outside the trained domain, extrapolation only)"
 )
 
+#: Human-readable description of each criterion key that :func:`classify` can return.
 CRITERIA = {
     "core_temp_danger": f"core temperature (unvalidated) > {config.CORE_TEMP_DANGER_C:.0f} °C",
     "sei_below_threshold": "SEI stability min < data-driven threshold",

@@ -27,11 +27,16 @@ __all__ = [
     "run",
 ]
 
-#: Exit codes. Any other uncaught exception is a bug and ends with Python's default 1 and a traceback.
+# Exit codes. Any other uncaught exception is a bug and ends with Python's default 1 and a traceback.
+
+#: Exit code for a command that finished normally.
 EXIT_OK = 0
-EXIT_USAGE = 2  # bad flags or config file (argparse's own code)
-EXIT_DATA = 3  # a data file failed validation (DataValidationError)
-EXIT_MISSING = 4  # an input the command needs does not exist yet (data file, checkpoints)
+#: Exit code for bad flags or a bad config file (argparse's own code).
+EXIT_USAGE = 2
+#: Exit code when a data file failed validation (:class:`~battery_pinn.validation.DataValidationError`).
+EXIT_DATA = 3
+#: Exit code when an input the command needs does not exist yet (a data file, the checkpoints).
+EXIT_MISSING = 4
 
 
 class MissingInputError(SystemExit):

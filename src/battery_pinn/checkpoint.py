@@ -10,6 +10,7 @@ __all__ = [
     "save_checkpoint",
 ]
 
+#: Keys a checkpoint file must contain; :func:`load_checkpoint` rejects a file missing any.
 REQUIRED_KEYS = ("model_state_dict", "log_A_sei", "ocv_coeffs")
 
 

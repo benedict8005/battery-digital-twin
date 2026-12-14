@@ -16,6 +16,7 @@ __all__ = [
     "generate_train_and_held_out",
 ]
 
+#: Constant discharge current of the synthetic cells, in amperes (negative while discharging).
 DISCHARGE_CURRENT_A = -2.0
 
 

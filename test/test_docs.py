@@ -67,3 +67,22 @@ def test_exported_functions_and_classes_are_documented(built_docs: Path, module:
     documented = _documented_names(built_docs)
     missing = [name for name in exported if f"battery_pinn.{module}.{name}" not in documented]
     assert not missing, f"not in the API reference: {missing}"
+
+
+# config's constants are documented in a later step; until then they are left out here.
+CONSTANTS_PENDING = {"config"}
+
+
+@pytest.mark.parametrize("module", [m for m in MODULES if m not in CONSTANTS_PENDING])
+def test_exported_constants_are_documented(built_docs: Path, module: str) -> None:
+    # autodoc only lists a module-level constant that has a ``#:`` doc comment.
+    mod = importlib.import_module(f"battery_pinn.{module}")
+    constants = [
+        name
+        for name in getattr(mod, "__all__", [])
+        if not (inspect.isroutine(getattr(mod, name)) or inspect.isclass(getattr(mod, name)))
+        and not inspect.ismodule(getattr(mod, name))
+    ]
+    documented = _documented_names(built_docs)
+    missing = [name for name in constants if f"battery_pinn.{module}.{name}" not in documented]
+    assert not missing, f"constants without a #: doc comment: {missing}"
