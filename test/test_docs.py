@@ -69,6 +69,12 @@ def test_exported_functions_and_classes_are_documented(built_docs: Path, module:
     assert not missing, f"not in the API reference: {missing}"
 
 
+def test_ci_builds_the_docs_with_warnings_as_errors() -> None:
+    workflow = (DOCS.parent / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
+    runs = [line.strip().split("run:", 1)[1].strip() for line in workflow.splitlines() if "run:" in line]
+    assert "sphinx-build -W docs docs/_build" in runs
+
+
 # config's constants are documented in a later step; until then they are left out here.
 CONSTANTS_PENDING = {"config"}
 

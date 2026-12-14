@@ -378,7 +378,7 @@ sphinx-build -W docs docs/_build  # -W: any warning fails the build
 and open `docs/_build/index.html`. The build imports each module, so the package's own
 dependencies (CPU-only PyTorch is enough) must be installed. `test/test_docs.py` builds the
 site in a temporary folder and checks that every function and class in each module's `__all__`
-appears in the reference.
+appears in the reference. The `docs` job in the CI workflow runs the same `sphinx-build -W` command on every push.
 
 ### Coverage
 
