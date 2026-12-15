@@ -75,11 +75,7 @@ def test_ci_builds_the_docs_with_warnings_as_errors() -> None:
     assert "sphinx-build -W docs docs/_build" in runs
 
 
-# config's constants are documented in a later step; until then they are left out here.
-CONSTANTS_PENDING = {"config"}
-
-
-@pytest.mark.parametrize("module", [m for m in MODULES if m not in CONSTANTS_PENDING])
+@pytest.mark.parametrize("module", MODULES)
 def test_exported_constants_are_documented(built_docs: Path, module: str) -> None:
     # autodoc only lists a module-level constant that has a ``#:`` doc comment.
     mod = importlib.import_module(f"battery_pinn.{module}")
