@@ -12,7 +12,13 @@ discharge, trained on the NASA battery-cycling dataset.
    heuristic, not a certified safety limit. Do not use it for real safety decisions.
 
 The README in the repository explains installation, the synthetic demo and the command line.
-This site holds the reference for the Python package.
+This site explains the physics behind the model and holds the reference for the Python package.
+
+.. toctree::
+   :maxdepth: 2
+   :caption: Background
+
+   physics
 
 .. toctree::
    :maxdepth: 2

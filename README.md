@@ -367,8 +367,9 @@ without any model. Tolerances and the equation are in
 
 ### Documentation
 
-`docs/` holds a Sphinx site whose API reference is generated from the docstrings of every
-module. Build it with:
+`docs/` holds a Sphinx site. Its API reference is generated from the docstrings of every
+module, and [`docs/physics.rst`](docs/physics.rst) derives the PDE system, follows the units
+through each term and lists where they are only nominal. Build it with:
 
 ```bash
 pip install -e ".[docs]"          # or the dev extra, which includes it
