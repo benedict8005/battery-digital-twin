@@ -71,6 +71,15 @@ Larger tasks are delivered in pieces: each piece is its own branch and pull requ
 - Reference the issue in the description with `Refs #N`. Use `Closes #N` only in the pull
   request that meets the issue's "Done when" line in full.
 
+## Releasing
+
+Releases are made by the maintainer from `main`. Replace `unreleased` in the version's heading
+in `docs/CHANGELOG.md` with the release date, check the notes with
+`python scripts/release_notes.py --released`, and push a tag `v` plus the version in
+`pyproject.toml` (for example `v0.2.0`). The workflow in `.github/workflows/release.yml` then
+checks that the tag matches the version, builds the sdist and wheel, and publishes a GitHub
+release with that changelog section as its notes and the distributions attached.
+
 ## Reporting bugs and asking for features
 
 Please use the issue templates on GitHub. For a bug, include the command you ran, the full
