@@ -1,9 +1,12 @@
 """``--config`` reads option defaults from a TOML or YAML file (no PyTorch needed)."""
 
+import sys
+
 import pytest
 
 from battery_pinn.cli import main
 from battery_pinn.cli_config import load_config_file
+from battery_pinn.validation import DataValidationError
 
 FLAGS = ["simulate", "--current", "3", "--ambient", "30", "--duration", "120", "--n-x", "5", "--n-t", "20"]
 FLAGS += ["--newton-cooling", "--boundary", "dirichlet"]
@@ -90,6 +93,17 @@ def test_missing_and_unknown_type_config_files(tmp_path):
     other.write_text("{}")
     with pytest.raises(Exception, match="unsupported config type .json"):
         load_config_file(str(other))
+
+
+def test_yaml_config_without_pyyaml_names_the_extra(tmp_path, monkeypatch):
+    # A None entry in sys.modules makes ``import yaml`` fail as if PyYAML were not installed.
+    monkeypatch.setitem(sys.modules, "yaml", None)
+    cfg = tmp_path / "run.yaml"
+    cfg.write_text("simulate:\n  current: 3\n")
+    with pytest.raises(DataValidationError, match=r"needs the PyYAML package") as exc:
+        load_config_file(str(cfg))
+    assert str(cfg) in str(exc.value)
+    assert "battery-pinn[yaml]" in str(exc.value)
 
 
 def test_help_documents_the_config_option(capsys):

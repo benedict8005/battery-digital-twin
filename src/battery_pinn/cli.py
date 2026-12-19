@@ -27,11 +27,16 @@ __all__ = [
     "run",
 ]
 
-#: Exit codes. Any other uncaught exception is a bug and ends with Python's default 1 and a traceback.
+# Exit codes. Any other uncaught exception is a bug and ends with Python's default 1 and a traceback.
+
+#: Exit code for a command that finished normally.
 EXIT_OK = 0
-EXIT_USAGE = 2  # bad flags or config file (argparse's own code)
-EXIT_DATA = 3  # a data file failed validation (DataValidationError)
-EXIT_MISSING = 4  # an input the command needs does not exist yet (data file, checkpoints)
+#: Exit code for bad flags or a bad config file (argparse's own code).
+EXIT_USAGE = 2
+#: Exit code when a data file failed validation (:class:`~battery_pinn.validation.DataValidationError`).
+EXIT_DATA = 3
+#: Exit code when an input the command needs does not exist yet (a data file, the checkpoints).
+EXIT_MISSING = 4
 
 
 class MissingInputError(SystemExit):
@@ -400,6 +405,7 @@ class _NoiseFlag(argparse.Action):
 
 
 def build_parser():
+    """Build the ``battery-pinn`` argument parser with one subcommand per command."""
     p = argparse.ArgumentParser(prog="battery-pinn", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -712,6 +718,13 @@ def _config_path(argv):
 
 
 def main(argv=None):
+    """Run one command from ``argv`` (``sys.argv[1:]`` when ``None``).
+
+    Applies a ``--config`` file and the logging options, then calls the command. A data file
+    that fails validation ends the process with :data:`EXIT_DATA`, a missing input with
+    :data:`EXIT_MISSING` (:class:`MissingInputError`) and a bad flag or config value with
+    :data:`EXIT_USAGE`.
+    """
     parser = build_parser()
     path = _config_path(sys.argv[1:] if argv is None else argv)
     if path is not None:

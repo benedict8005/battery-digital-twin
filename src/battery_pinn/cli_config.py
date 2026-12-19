@@ -47,7 +47,7 @@ def load_config_file(path: str) -> dict[str, dict[str, Any]]:
                 import yaml
             except ModuleNotFoundError as exc:
                 raise DataValidationError(
-                    f"{path}: reading YAML needs the PyYAML package (pip install pyyaml)"
+                    f"{path}: reading YAML needs the PyYAML package (pip install 'battery-pinn[yaml]' or pip install pyyaml)"
                 ) from exc
             with open(path, encoding="utf-8") as fh:
                 raw = yaml.safe_load(fh)

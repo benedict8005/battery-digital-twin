@@ -11,6 +11,7 @@ __all__ = [
     "status_logger",
 ]
 
+#: Name of the package logger that the command line configures.
 LOGGER_NAME = "battery_pinn"
 
 

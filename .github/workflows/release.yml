@@ -1,0 +1,44 @@
+name: release
+
+# Pushing a tag such as v0.2.0 publishes a GitHub release for it. The tag must match the version
+# in pyproject.toml, and that version's section in docs/CHANGELOG.md must carry a date rather than
+# "unreleased" (scripts/release_notes.py --released checks both the section and its heading).
+# The release notes are that section; the sdist and wheel are attached to the release.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: publish the GitHub release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip build twine
+      - name: Check that the tag matches the package version
+        run: |
+          VERSION="$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")"
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match version $VERSION in pyproject.toml" >&2
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Extract the release notes from the changelog
+        run: python scripts/release_notes.py "$VERSION" --released > "$RUNNER_TEMP/notes.md"
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Check the distribution metadata
+        run: twine check --strict dist/*
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

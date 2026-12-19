@@ -34,6 +34,7 @@ __all__ = [
     "read_cycles",
 ]
 
+#: Columns of the ``metadata.csv`` table written by :func:`convert_mat_dir`, one row per cycle.
 METADATA_COLUMNS = [
     "type",
     "start_time",
@@ -46,7 +47,7 @@ METADATA_COLUMNS = [
     "Re",
     "Rct",
 ]
-# Fields that are per-cycle scalars rather than measurement vectors.
+#: Fields that are per-cycle scalars rather than measurement vectors.
 SCALAR_FIELDS = ("Capacity", "Re", "Rct")
 
 

@@ -19,6 +19,8 @@ who want a runnable, tested example of physics-informed modelling of battery deg
 - **Python 3.10 or newer** (3.12 recommended).
 - PyTorch, DeepXDE, NumPy, pandas, SciPy, Matplotlib -- all installed by `pip install -e ".[dev]"`
   (or `pip install -r requirements.txt`).
+- Optional: PyYAML, only for `--config` files written in YAML (TOML works without it). Install it
+  with `pip install -e ".[yaml]"`; the `dev` extra already includes it.
 - For real data: the cleaned NASA battery dataset on local disk (see [Data layout](#data-layout)).
   The synthetic demo needs no data at all.
 
@@ -342,6 +344,19 @@ Python 3.12 (plus Python 3.10 on Ubuntu), installing CPU-only PyTorch, and once 
 without PyTorch/DeepXDE to keep the skip path working. The test session pins PyTorch's default
 device to the CPU so results do not depend on the runner's GPU.
 
+A further job builds the sdist and wheel with `python -m build`, checks them with `twine check`,
+installs the wheel in a fresh virtual environment and runs the whole suite against it. To do the
+same locally, run the tests from the checkout with the source folder taken off the path:
+
+```bash
+python -m build
+python -m venv /tmp/wheel-env && /tmp/wheel-env/bin/pip install "$(ls dist/*.whl)[dev]"
+BATTERY_PINN_TEST_INSTALLED=1 /tmp/wheel-env/bin/python -m pytest -q -o pythonpath=
+```
+
+With `BATTERY_PINN_TEST_INSTALLED=1`, `test/test_installed_wheel.py` confirms that the package
+really came from the installation and that the wheel ships every module and `py.typed`.
+
 ### Independent physics check
 
 `battery_pinn.fdm` is a NumPy finite-difference solver for the same 1-D heat equation,
@@ -349,6 +364,22 @@ checked against analytical cases in `test/test_fdm.py`. `python -m battery_pinn 
 --current 10 --resistance 2 --ambient 25` prints a temperature profile in well under a second
 without any model. Tolerances and the equation are in
 [`docs/finite_difference_check.md`](docs/finite_difference_check.md).
+
+### Documentation
+
+`docs/` holds a Sphinx site. Its API reference is generated from the docstrings of every
+module, and [`docs/physics.rst`](docs/physics.rst) derives the PDE system, follows the units
+through each term and lists where they are only nominal. Build it with:
+
+```bash
+pip install -e ".[docs]"          # or the dev extra, which includes it
+sphinx-build -W docs docs/_build  # -W: any warning fails the build
+```
+
+and open `docs/_build/index.html`. The build imports each module, so the package's own
+dependencies (CPU-only PyTorch is enough) must be installed. `test/test_docs.py` builds the
+site in a temporary folder and checks that every function and class in each module's `__all__`
+appears in the reference. The `docs` job in the CI workflow runs the same `sphinx-build -W` command on every push.
 
 ### Coverage
 
@@ -371,7 +402,8 @@ src/battery_pinn/   config, nasa_mat (.mat -> CSV), etl (raw -> train/held_out),
                     device, cli
 scripts/            run_baseline.sh, run_validation.sh, make_results_table.py (-> docs/RESULTS.md)
 test/               pytest suite
-docs/               CHANGELOG.md, RESULTS.md / RESULTS.json, baseline_protocol.md, baseline_notes.md
+docs/               Sphinx site (conf.py, index.rst, api/), CHANGELOG.md, RESULTS.md / RESULTS.json,
+                    baseline_protocol.md, baseline_notes.md
 data/               placeholder; raw, processed and generated data are not committed
 ```
 
@@ -422,7 +454,9 @@ config module.
 ## Roadmap
 
 Planned work is in [ROADMAP.md](ROADMAP.md): code quality, an independent physics check,
-data tooling, a stable API and command line, and packaging and documentation.
+data tooling, a stable API and command line, and packaging and documentation. How to set up a
+development copy, which checks a change must pass and how pull requests are organised is in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

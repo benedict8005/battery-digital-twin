@@ -1,8 +1,66 @@
+# Changelog
+
+Release notes for each tagged version of the `battery-pinn` package come first, newest on top.
+`python scripts/release_notes.py VERSION` prints one version's section, which is what the
+release on GitHub uses. The numbered history of the research pipeline before the first package
+release follows under "Before 0.1.0".
+
+## 0.2.0 (unreleased)
+
+Turns the package released as 0.1.0 into a tested, typed and documented one. None of the
+changes below alters what training or evaluation computes; the results in `docs/RESULTS.md`
+still apply.
+
+**Quality gates.** `ruff check`, `ruff format --check` and `mypy` run in CI beside the test
+matrix (Ubuntu, Windows and macOS; Python 3.10 and 3.12; a run without PyTorch). The core modules
+(`config`, `data`, `etl`, `nasa_mat`, `interpolation`, `ocv`, `physics`) pass `mypy --strict`,
+and every exported function and class has a docstring. The README records the test coverage.
+
+**Independent physics check.** `battery_pinn.fdm` is a plain NumPy finite-difference solver for
+the one-dimensional heat equation, with insulated or fixed-temperature ends, optional Newton
+cooling and an optional SEI heat source. Tests compare it with analytical cases and test the PDE
+residual against fixed temperature fields, without any network. The new `simulate` command prints
+a temperature profile for a given current and ambient temperature in under a second.
+
+**Data validation.** The `.mat` reader, the ETL and the processed tables are checked against a
+schema, and malformed input (truncated files, missing columns, empty cycles, out-of-order
+timestamps) stops with a `DataValidationError` naming the file, column and row. The new
+`inspect-data` command reports rows and cycles per battery, ranges and missing values per column,
+and which cycles the ETL dropped and why. The ETL output is unchanged on the existing fixtures.
+
+**Public API and command line.** Every module declares `__all__`, and the package ships a
+`py.typed` marker. Every command accepts `--config` (a TOML file, or YAML with the `yaml` extra),
+`--verbose` and `--quiet`; the commands that print results accept `--json`. Exit codes are
+consistent and documented: 2 for bad flags or config values, 3 for data that fails validation and
+4 for missing inputs, each with a readable message instead of a traceback.
+
+**Packaging and documentation.** `pyproject.toml` has full metadata, classifiers, project URLs
+and the `yaml`, `docs` and `dev` extras. CI builds the sdist and wheel, checks them with
+`twine check --strict`, installs the wheel in a fresh environment and runs the test suite against
+it. A Sphinx site in `docs/` holds an API reference for every module, a page deriving the PDE
+system and its units, and a tutorial based on the synthetic demo; CI builds it with warnings as
+errors. `CONTRIBUTING.md` and issue forms for bug reports and feature requests were added.
+
+## 0.1.0 (2026-10-19)
+
+First release of the `battery_pinn` Python package, tagged `v0.1.0`.
+
+- Local pipeline with no Spark or MLflow dependency: NASA `.mat` conversion, raw-to-table ETL,
+  synthetic data, thermal and SEI PDE system, training, inference, checkpoints and a command line
+- Opt-in physics variants (surface heat loss, learnable thermal constants) and an `A_sei`
+  identifiability check
+- Ten-model abuse-test ensemble; core temperature is unvalidated and the verdict is excluded
+  above 45 °C ambient
+- 183 pytest tests, run in GitHub Actions on three operating systems
+- Results, protocol notes and the full changelog (v1 to v10) in `docs/`
+
+Research prototype: not for real safety decisions.
+
+## Before 0.1.0: research notebook and local pipeline (v1 to v10)
+
 > **Section numbers below map to the Databricks stage files (removed from the tree once the local pipeline replaced them; see git history):**
 > 1 `environment.py` · 2 `medallion_etl.py` · 3 `feature_engineering.py` · 4 `physics.py` ·
 > 5 `geometry.py` · 6 `training.py` · 7 `inference.py` · 8 `validation.py` · 9 `ensemble.py`
-
-# Changelog (v1 to v10)
 
 This notebook rebuilds the original Databricks PINN battery digital twin pipeline, with twenty fixes applied:
 

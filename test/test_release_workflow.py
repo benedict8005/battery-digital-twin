@@ -1,0 +1,77 @@
+"""``.github/workflows/release.yml``: a pushed version tag publishes the changelog's notes.
+
+GitHub only runs this workflow when a tag is pushed, so a mistake in it would surface at release
+time. These tests read the file and check the steps that matter, without running anything.
+"""
+
+import os
+
+import pytest
+
+yaml = pytest.importorskip("yaml")
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORKFLOW = os.path.join(ROOT, ".github", "workflows", "release.yml")
+
+
+@pytest.fixture(scope="module")
+def workflow():
+    with open(WORKFLOW, encoding="utf-8") as fh:
+        return yaml.safe_load(fh)
+
+
+@pytest.fixture(scope="module")
+def runs(workflow):
+    """Every ``run`` command of the single release job, in order."""
+    (job,) = workflow["jobs"].values()
+    return [step["run"] for step in job["steps"] if "run" in step]
+
+
+def _index(runs, needle):
+    matches = [i for i, run in enumerate(runs) if needle in run]
+    assert matches, f"no step runs {needle!r}"
+    return matches[0]
+
+
+def test_runs_only_for_version_tags(workflow):
+    # PyYAML reads the bare key ``on`` as True.
+    trigger = workflow.get("on", workflow.get(True))
+    assert set(trigger) == {"push"}
+    assert set(trigger["push"]) == {"tags"}
+    assert trigger["push"]["tags"] == ["v*"]
+
+
+def test_may_write_releases_and_nothing_more(workflow):
+    assert workflow["permissions"] == {"contents": "write"}
+
+
+def test_checks_the_tag_against_pyproject(runs):
+    check = runs[_index(runs, "GITHUB_REF_NAME")]
+    assert "pyproject.toml" in check
+    assert '"v$VERSION"' in check
+    assert "exit 1" in check
+
+
+def test_notes_come_from_the_changelog_and_must_be_dated(runs):
+    notes = runs[_index(runs, "scripts/release_notes.py")]
+    assert '"$VERSION"' in notes
+    assert "--released" in notes
+    assert os.path.exists(os.path.join(ROOT, "scripts", "release_notes.py"))
+
+
+def test_builds_and_checks_before_publishing(runs):
+    tag_check = _index(runs, "GITHUB_REF_NAME")
+    notes = _index(runs, "scripts/release_notes.py")
+    build = _index(runs, "python -m build")
+    twine = _index(runs, "twine check --strict dist/*")
+    publish = _index(runs, "gh release create")
+    assert tag_check < notes < build < twine < publish
+
+
+def test_release_uses_the_notes_and_attaches_the_distributions(runs):
+    publish = runs[_index(runs, "gh release create")]
+    notes = runs[_index(runs, "scripts/release_notes.py")]
+    notes_file = notes.split(">", 1)[1].strip()
+    assert f"--notes-file {notes_file}" in publish
+    assert "dist/*" in publish
+    assert "--verify-tag" in publish

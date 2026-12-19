@@ -20,6 +20,7 @@ __all__ = [
     "resolve_device",
 ]
 
+#: Accepted values of the ``--device`` option.
 DEVICE_CHOICES = ("auto", "cpu", "cuda")
 
 
