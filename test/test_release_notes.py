@@ -93,6 +93,35 @@ def test_changelog_has_notes_for_the_current_version(rn):
     with open(CHANGELOG, encoding="utf-8") as fh:
         text = fh.read()
     body = rn.release_notes(text, battery_pinn.__version__)
-    # The notes cover each roadmap area of the first release.
+    # The notes cover each roadmap area of the release.
     for topic in ("Quality gates", "Independent physics check", "Data validation", "Public API", "Packaging"):
         assert f"**{topic}" in body
+
+
+def _version_headings(rn, text):
+    """``(version, note)`` for every ``## VERSION`` heading whose version starts with a digit."""
+    found = []
+    for line in text.splitlines():
+        match = rn._HEADING.match(line)
+        if match and match.group("version")[0].isdigit():
+            found.append((match.group("version"), match.group("note")))
+    return found
+
+
+def test_current_version_is_the_newest_section(rn):
+    """Sections run newest first, and the version about to be released is on top."""
+    with open(CHANGELOG, encoding="utf-8") as fh:
+        headings = _version_headings(rn, fh.read())
+    versions = [tuple(int(part) for part in version.split(".")) for version, _ in headings]
+    assert headings[0][0] == battery_pinn.__version__
+    assert versions == sorted(versions, reverse=True)
+    assert len(set(versions)) == len(versions)
+
+
+def test_released_0_1_0_keeps_its_section(rn):
+    """0.1.0 was tagged on 2026-10-19, so its section is dated and the next version is newer."""
+    with open(CHANGELOG, encoding="utf-8") as fh:
+        text = fh.read()
+    assert rn.find_section(text, "0.1.0")[0] == "2026-10-19"
+    assert rn.release_notes(text, "0.1.0", released=True)
+    assert battery_pinn.__version__ != "0.1.0"

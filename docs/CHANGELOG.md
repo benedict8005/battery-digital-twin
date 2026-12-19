@@ -5,11 +5,11 @@ Release notes for each tagged version of the `battery-pinn` package come first, 
 release on GitHub uses. The numbered history of the research pipeline before the first package
 release follows under "Before 0.1.0".
 
-## 0.1.0 (unreleased)
+## 0.2.0 (unreleased)
 
-First packaged release. It turns the research pipeline into a tested, typed and documented
-package. None of the changes below alters what training or evaluation computes; the results in
-`docs/RESULTS.md` still apply.
+Turns the package released as 0.1.0 into a tested, typed and documented one. None of the
+changes below alters what training or evaluation computes; the results in `docs/RESULTS.md`
+still apply.
 
 **Quality gates.** `ruff check`, `ruff format --check` and `mypy` run in CI beside the test
 matrix (Ubuntu, Windows and macOS; Python 3.10 and 3.12; a run without PyTorch). The core modules
@@ -40,6 +40,21 @@ and the `yaml`, `docs` and `dev` extras. CI builds the sdist and wheel, checks t
 it. A Sphinx site in `docs/` holds an API reference for every module, a page deriving the PDE
 system and its units, and a tutorial based on the synthetic demo; CI builds it with warnings as
 errors. `CONTRIBUTING.md` and issue forms for bug reports and feature requests were added.
+
+## 0.1.0 (2026-10-19)
+
+First release of the `battery_pinn` Python package, tagged `v0.1.0`.
+
+- Local pipeline with no Spark or MLflow dependency: NASA `.mat` conversion, raw-to-table ETL,
+  synthetic data, thermal and SEI PDE system, training, inference, checkpoints and a command line
+- Opt-in physics variants (surface heat loss, learnable thermal constants) and an `A_sei`
+  identifiability check
+- Ten-model abuse-test ensemble; core temperature is unvalidated and the verdict is excluded
+  above 45 °C ambient
+- 183 pytest tests, run in GitHub Actions on three operating systems
+- Results, protocol notes and the full changelog (v1 to v10) in `docs/`
+
+Research prototype: not for real safety decisions.
 
 ## Before 0.1.0: research notebook and local pipeline (v1 to v10)
 

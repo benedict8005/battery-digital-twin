@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "battery-pinn"
-version = "0.1.0"
+version = "0.2.0"
 description = "Physics-informed neural network digital twin for lithium-ion battery temperature and SEI stability"
 readme = "README.md"
 license = {text = "MIT"}
