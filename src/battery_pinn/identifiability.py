@@ -112,6 +112,7 @@ def assess_log_a_sei(finals, inits=None, max_spread=None, min_movement=None, max
 
 
 def format_assessment(a):
+    """Format an :func:`assess_log_a_sei` result as the lines printed after training."""
     lines = [f"A_sei identifiability ({a['n_seeds']} seeds): {a['status'].upper()} -- {a['reason']}"]
     if a.get("final"):
         f = a["final"]

@@ -12,10 +12,10 @@ __all__ = [
     "torch_interp",
 ]
 
-# Two breakpoints closer than this fraction of the breakpoint range are treated as the same
-# point. The pooled profile's Time_normalized values come from many cycles, so values that are
-# equal up to float32 rounding (one ulp apart) are common; dividing by such a gap produced
-# slopes of order 1e6 and wrecked the extrapolation at t=0 and t=1.
+#: Two breakpoints closer than this fraction of the breakpoint range are treated as the same
+#: point. The pooled profile's Time_normalized values come from many cycles, so values that are
+#: equal up to float32 rounding (one ulp apart) are common; dividing by such a gap produced
+#: slopes of order 1e6 and wrecked the extrapolation at t=0 and t=1.
 MIN_RELATIVE_SPACING = 1e-6
 
 

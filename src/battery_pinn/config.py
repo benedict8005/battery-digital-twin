@@ -86,53 +86,67 @@ __all__ = [
 # ----------------------------------------------------------------------------------------
 # Physics
 # ----------------------------------------------------------------------------------------
-R_GAS = 8.314  # gas constant, J/(mol*K)
-EA_SEI = 1.35e5  # activation energy, J/mol
-H_SEI = 2.57e5  # enthalpy of reaction, J/kg
-RHO = 2000.0  # density, kg/m3
-CP = 1000.0  # heat capacity, J/(kg*K)
-K_COND = 1.0  # thermal conductivity, W/(m*K)
+#: Gas constant, J/(mol*K).
+R_GAS = 8.314
+#: Activation energy of the SEI reaction, J/mol.
+EA_SEI = 1.35e5
+#: Enthalpy of the SEI reaction, J/kg.
+H_SEI = 2.57e5
+#: Cell density, kg/m3.
+RHO = 2000.0
+#: Specific heat capacity, J/(kg*K).
+CP = 1000.0
+#: Thermal conductivity, W/(m*K).
+K_COND = 1.0
 
 # Opt-in physics variants (off by default; the defaults reproduce the original PDE exactly).
-# Newton cooling: a volumetric surface heat-loss sink  -NEWTON_COOLING_COEFF * (T - T_ambient)
-# added to the heat sources, W/(m3*K).
+#: Newton cooling coefficient, W/(m3*K): a volumetric surface heat-loss sink
+#: ``-NEWTON_COOLING_COEFF * (T - T_ambient)`` added to the heat sources. Off by default.
 NEWTON_COOLING_COEFF = 5.0
 
+#: Lower clamp on the Arrhenius exponent ``-EA_SEI / (R_GAS * T)`` in the PDE residual.
 EXPONENT_CLAMP_MIN = -70
+#: Upper clamp on the same exponent.
 EXPONENT_CLAMP_MAX = 50
 
+#: Temperature rise (degrees C) that one unit of the network's ``T_delta`` output stands for.
 TEMP_SCALE_C = 50.0
 
+#: Temperature (K) at which the starting ``A_sei`` makes the SEI reaction rate O(1).
 REFERENCE_TEMP_K = 308.15
 
 # ----------------------------------------------------------------------------------------
 # Network and training
 # ----------------------------------------------------------------------------------------
-# Inputs: [space, SoH, Re, ambient, time]; outputs: [T_delta, c].
+#: Layer sizes. Inputs: ``[space, SoH, Re, ambient, time]``; outputs: ``[T_delta, c]``.
 NETWORK_LAYERS = [5] + [64] * 4 + [2]
-# Order: [pde_thermal, pde_sei, ic_T, ic_c, observe_T].
+#: Weight of each loss term, in the order of :data:`LOSS_TERM_NAMES`.
 LOSS_WEIGHTS = [10, 10, 30, 30, 20]
+#: Loss terms in the order DeepXDE reports them: the two PDE residuals, the two initial
+#: conditions and the fit to the measured temperature.
 LOSS_TERM_NAMES = ["pde_thermal", "pde_sei", "ic_T", "ic_c", "observe_T"]
 
-# A_sei identifiability across seeds (log10 decades): seeds must end within this spread of each
-# other, and must have moved at least this far from where they started, for A_sei to count as
-# identified by the data.
+# A_sei identifiability across seeds, in log10 decades (see battery_pinn.identifiability).
+#: Seeds must end within this many decades of each other for ``A_sei`` to count as identified.
 IDENTIFIABLE_MAX_SPREAD_DECADES = 0.5
+#: At least one seed must have moved this many decades from its starting value.
 IDENTIFIABLE_MIN_MOVEMENT_DECADES = 0.1
-# If every seed drifts this far in the same direction, A_sei is running away (towards zero,
-# where the SEI residual vanishes for any data) rather than being calibrated.
+#: If every seed drifts further than this in the same direction, ``A_sei`` is running away
+#: (towards zero, where the SEI residual vanishes for any data) rather than being calibrated.
 IDENTIFIABLE_MAX_RUNAWAY_DECADES = 3.0
 
-# Input domain: [space, SoH, Re, ambient_C]; time is [0, 1].
+#: Lower bounds of the input domain ``[space, SoH, Re, ambient_C]``; time is ``[0, 1]``.
 PARAM_BOUNDS_MIN = [0, 0.5, 0.0, 0.0]
+#: Upper bounds of the same domain.
 PARAM_BOUNDS_MAX = [1, 1.2, 12.0, 45.0]
 
-# Default ensemble: ten seeds, so the abuse-test verdict spread is reported over ten models.
+#: Default training seeds: ten, so the abuse-test verdict spread is reported over ten models.
 ENSEMBLE_SEEDS = list(range(10))
+#: Number of models the abuse test is meant to be run with.
 ABUSE_ENSEMBLE_SIZE = 10
 
-# Default ("fast") training protocol, validated against the full-anchor protocol in
-# docs/RESULTS.md: it reproduces it within seed noise at ~1/30 of the cost.
+#: Default ("fast") training protocol, validated against the full-anchor protocol in
+#: ``docs/RESULTS.md``: it reproduces it within seed noise at ~1/30 of the cost.
 TRAIN_DEFAULTS = {
     "iterations": 2000,
     "lbfgs_iterations": 200,
@@ -145,18 +159,22 @@ TRAIN_DEFAULTS = {
 # ----------------------------------------------------------------------------------------
 # Abuse-test thresholds
 # ----------------------------------------------------------------------------------------
+#: Highest ambient temperature (degrees C) in the trained domain; the abuse-test verdict
+#: leaves out anything hotter.
 AMBIENT_TRAINED_MAX_C = PARAM_BOUNDS_MAX[3]
+#: Predicted core temperature (degrees C) above which the verdict is DANGER.
 CORE_TEMP_DANGER_C = 80.0
+#: Predicted core temperature (degrees C) above which the verdict is at least WARNING.
 CORE_TEMP_WARNING_C = 60.0
 
 # ----------------------------------------------------------------------------------------
 # Dataset definition (NASA PCoE battery data set, cleaned CSV release)
 # ----------------------------------------------------------------------------------------
-# Batteries dropped at the bronze -> silver step; they never reach the gold table.
+#: Batteries dropped at the bronze -> silver step; they never reach the gold table.
 EXCLUDED_BATTERIES = ["B0049", "B0050", "B0051", "B0052"]
 
-# Per-battery discharge cutoff voltage (V). A cycle is truncated at the first sample whose
-# measured voltage drops below this value.
+#: Per-battery discharge cutoff voltage (V). A cycle is truncated at the first sample whose
+#: measured voltage drops below this value.
 CUTOFF_VOLTAGE_MAP = {
     "B0005": 2.7,
     "B0006": 2.5,
@@ -189,11 +207,11 @@ CUTOFF_VOLTAGE_MAP = {
     "B0055": 2.5,
     "B0056": 2.7,
 }
-# Used for any battery that is not in CUTOFF_VOLTAGE_MAP.
+#: Cutoff voltage (V) for any battery that is not in :data:`CUTOFF_VOLTAGE_MAP`.
 DEFAULT_CUTOFF_VOLTAGE = 2.7
 
-# The 30 batteries the model is built from, split by battery (never by cycle) into a
-# 24-battery training set and a 6-battery held-out set.
+#: The 30 batteries the model is built from, split by battery (never by cycle) into a
+#: 24-battery training set and a 6-battery held-out set.
 TARGET_BATTERIES = [
     "B0005",
     "B0006",
@@ -226,10 +244,12 @@ TARGET_BATTERIES = [
     "B0055",
     "B0056",
 ]
+#: The six batteries kept out of training.
 HELD_OUT_BATTERIES = ["B0025", "B0030", "B0036", "B0042", "B0047", "B0056"]
+#: The other 24 target batteries, used for training.
 TRAIN_BATTERIES = [b for b in TARGET_BATTERIES if b not in HELD_OUT_BATTERIES]
 
-# Ambient test groups present in the dataset (degrees C); used by the synthetic generator.
+#: Ambient test groups present in the dataset (degrees C); used by the synthetic generator.
 AMBIENT_GROUPS_C = (4.0, 24.0, 43.0)
 
 # ----------------------------------------------------------------------------------------
@@ -243,15 +263,19 @@ AMBIENT_GROUPS_C = (4.0, 24.0, 43.0)
 #   * MIN_CAPACITY_FRACTION_OF_MAX x the battery's own best cycle: the same 30 % fade measured
 #     against what that battery actually delivered. Set to None to restore the absolute floor.
 # See capacity_floor() and docs/CHANGELOG.md item 22.
+#: Absolute capacity floor (Ah): 30 % fade of the 2 Ah nominal capacity.
 MIN_VALID_CAPACITY_AH = 1.4
+#: Relative capacity floor, as a fraction of the battery's own best cycle. ``None`` disables it.
 MIN_CAPACITY_FRACTION_OF_MAX = 0.7
-MIN_SAMPLES_PER_CYCLE = 50  # cycles with fewer samples after truncation are skipped
-BINS_PER_CYCLE = 50  # each kept cycle is downsampled to this many points
+#: Cycles with fewer samples than this after truncation are skipped.
+MIN_SAMPLES_PER_CYCLE = 50
+#: Each kept cycle is downsampled to this many points.
+BINS_PER_CYCLE = 50
 
 # ----------------------------------------------------------------------------------------
 # Column names
 # ----------------------------------------------------------------------------------------
-# Columns the raw metadata.csv must provide (matched case-insensitively when read).
+#: Columns the raw ``metadata.csv`` must provide (matched case-insensitively when read).
 RAW_METADATA_COLUMNS = [
     "battery_id",
     "type",
@@ -262,9 +286,9 @@ RAW_METADATA_COLUMNS = [
     "Re",
     "Rct",
 ]
-# Columns each raw per-cycle discharge CSV must provide.
+#: Columns each raw per-cycle discharge CSV must provide.
 RAW_CYCLE_COLUMNS = ["Time", "Voltage_measured", "Current_measured", "Temperature_measured"]
-# Column order of the processed tables (final_pinn_training_data / held_out_pinn_validation_data).
+#: Column order of the processed tables (:data:`TRAIN_TABLE` and :data:`HELD_OUT_TABLE`).
 PROCESSED_COLUMNS = [
     "bin",
     "Time",
@@ -280,7 +304,7 @@ PROCESSED_COLUMNS = [
     "ambient_temperature",
     "Time_normalized",
 ]
-# Columns the training / inference code needs; rows missing any of them are dropped.
+#: Columns the training / inference code needs; rows missing any of them are dropped.
 REQUIRED_COLUMNS = [
     "Time",
     "Time_normalized",
@@ -297,15 +321,24 @@ REQUIRED_COLUMNS = [
 # ----------------------------------------------------------------------------------------
 # Table names (medallion layers, kept from the original pipeline) and their local file names.
 # ----------------------------------------------------------------------------------------
+#: Raw metadata as read from disk.
 BRONZE_TABLE = "bronze_battery_metadata"
+#: Cleaned metadata of the discharge cycles.
 SILVER_DISCHARGE_TABLE = "silver_discharge_metadata"
+#: Cleaned metadata of the impedance measurements.
 SILVER_IMPEDANCE_TABLE = "silver_impedance_metadata"
+#: Discharge cycles joined with their impedance values.
 GOLD_TABLE = "gold_battery_pinn_database"
+#: Processed rows of the training batteries.
 TRAIN_TABLE = "final_pinn_training_data"
+#: Processed rows of the held-out batteries.
 HELD_OUT_TABLE = "held_out_pinn_validation_data"
-# The two tables the model consumes are written under short names; the others as <table>.csv.
+#: The two tables the model consumes are written under short names; the others as
+#: ``<table>.csv``.
 TABLE_FILES = {TRAIN_TABLE: "train.csv", HELD_OUT_TABLE: "held_out.csv"}
+#: File name of the training table.
 TRAIN_FILE = TABLE_FILES[TRAIN_TABLE]
+#: File name of the held-out table.
 HELD_OUT_FILE = TABLE_FILES[HELD_OUT_TABLE]
 
 # ----------------------------------------------------------------------------------------
@@ -314,21 +347,33 @@ HELD_OUT_FILE = TABLE_FILES[HELD_OUT_TABLE]
 # Layout of the raw dataset folder: <raw_dir>/metadata.csv and <raw_dir>/data/<filename>.
 # `prepare-data` also accepts a folder of NASA's B00xx.mat files and converts it first
 # (into <out>/raw_csv/); `convert-mat` does that step on its own.
+#: Metadata file inside a raw dataset folder.
 METADATA_FILENAME = "metadata.csv"
+#: Subfolder of a raw dataset folder that holds the per-cycle CSV files.
 CYCLE_DATA_SUBDIR = "data"
+#: Subfolder of the output folder where ``prepare-data`` puts converted ``.mat`` files.
 MAT_CONVERSION_SUBDIR = "raw_csv"
 
 # Local defaults (relative to the working directory; all git-ignored).
+#: Where ``convert-mat`` looks for NASA's ``.mat`` files.
 DEFAULT_MAT_DIR = os.path.join("data", "nasa_mat")
+#: Raw dataset folder: written by ``convert-mat``, read by ``prepare-data``.
 DEFAULT_RAW_DATA_DIR = os.path.join("data", "raw")
+#: Where ``prepare-data`` writes the processed tables.
 DEFAULT_PROCESSED_DIR = os.path.join("data", "processed")
+#: Where ``generate-data`` writes the synthetic dataset.
 DEFAULT_SYNTHETIC_DIR = os.path.join("data", "synthetic")
+#: Where checkpoints, logs and reports are written.
 DEFAULT_ARTIFACTS_DIR = "artifacts"
+#: Default training table.
 DEFAULT_TRAIN_CSV = os.path.join(DEFAULT_PROCESSED_DIR, TRAIN_FILE)
+#: Default held-out table.
 DEFAULT_HELD_OUT_CSV = os.path.join(DEFAULT_PROCESSED_DIR, HELD_OUT_FILE)
 
 
-UNSET: Any = object()  # "use the module constant" sentinel for keyword overrides
+#: Sentinel default for keyword overrides, meaning "use the module constant" (``None`` is a
+#: real value there).
+UNSET: Any = object()
 
 
 def capacity_floor(
