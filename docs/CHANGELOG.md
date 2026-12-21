@@ -5,7 +5,7 @@ Release notes for each tagged version of the `battery-pinn` package come first, 
 release on GitHub uses. The numbered history of the research pipeline before the first package
 release follows under "Before 0.1.0".
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-21)
 
 Turns the package released as 0.1.0 into a tested, typed and documented one. None of the
 changes below alters what training or evaluation computes; the results in `docs/RESULTS.md`
