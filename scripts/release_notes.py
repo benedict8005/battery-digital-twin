@@ -14,8 +14,9 @@ Usage::
 
 Exits with 1 and a message on stderr when the version has no section, its section is empty,
 or (with ``--released``) its heading does not carry a release date such as ``(2027-01-15)``:
-a heading that still says "unreleased", has no note, or has a note that is not a valid
-``YYYY-MM-DD`` date is refused, so a release cannot go out with an undated heading.
+a heading that still says "unreleased", has no note, has a note that is not a valid
+``YYYY-MM-DD`` date, or has a date later than today (UTC) is refused, so a release cannot go
+out with an undated heading or a mistyped year.
 """
 
 from __future__ import annotations
@@ -77,8 +78,12 @@ def find_section(text: str, version: str) -> tuple[str | None, str]:
     return note, body
 
 
-def release_notes(text: str, version: str, released: bool = False) -> str:
-    """Return the release notes for ``version``; with ``released``, refuse an unreleased section."""
+def release_notes(text: str, version: str, released: bool = False, today: datetime.date | None = None) -> str:
+    """Return the release notes for ``version``; with ``released``, refuse an unreleased section.
+
+    ``today`` is the date a release date may not be later than; it defaults to today in UTC,
+    which is the date the release workflow runs on.
+    """
     note, body = find_section(text, version)
     if released:
         if note is not None and "unreleased" in note.lower():
@@ -87,6 +92,13 @@ def release_notes(text: str, version: str, released: bool = False) -> str:
             shown = "no date" if note is None else f"'({note})'"
             raise ReleaseNotesError(
                 f"the changelog heading for {version} has {shown}; write the release date as '## {version} (YYYY-MM-DD)'"
+            )
+        limit = today if today is not None else datetime.datetime.now(datetime.timezone.utc).date()
+        date = release_date(note)
+        if date is not None and date > limit:
+            raise ReleaseNotesError(
+                f"the changelog heading for {version} is dated {date.isoformat()}, after today ({limit.isoformat()});"
+                " write the day the release is tagged"
             )
     return body
 
@@ -106,7 +118,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("version", nargs="?", help="version to print (default: the one in pyproject.toml)")
     parser.add_argument("--changelog", default=CHANGELOG, help="changelog file (default: docs/CHANGELOG.md)")
     parser.add_argument(
-        "--released", action="store_true", help="fail unless the section heading carries a YYYY-MM-DD release date"
+        "--released",
+        action="store_true",
+        help="fail unless the section heading carries a YYYY-MM-DD release date that is not in the future",
     )
     args = parser.parse_args(argv)
     version = args.version or project_version()

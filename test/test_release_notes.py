@@ -19,7 +19,7 @@ Intro text.
 
 Newer notes.
 
-## 0.1.0 (2027-01-15)
+## 0.1.0 (2026-01-15)
 
 **Section.** First line.
 Second line.
@@ -51,7 +51,7 @@ def test_section_body_without_heading(rn):
 
 
 def test_note_is_returned(rn):
-    assert rn.find_section(SAMPLE, "0.1.0")[0] == "2027-01-15"
+    assert rn.find_section(SAMPLE, "0.1.0")[0] == "2026-01-15"
     assert rn.find_section(SAMPLE, "0.2.0") == ("unreleased", "Newer notes.")
 
 
@@ -82,6 +82,28 @@ def test_released_flag_requires_a_valid_date(rn, heading, message):
     assert rn.release_notes(text, "1.0.0") == "Notes."
     with pytest.raises(rn.ReleaseNotesError, match=message + ".*'## 1.0.0 \\(YYYY-MM-DD\\)'"):
         rn.release_notes(text, "1.0.0", released=True)
+
+
+def test_released_flag_refuses_a_date_after_today(rn):
+    """A mistyped year such as 2062 for 2026 would otherwise be published as the release date."""
+    import datetime
+
+    text = "## 1.0.0 (2026-12-24)\n\nNotes.\n"
+    assert rn.release_notes(text, "1.0.0", released=True, today=datetime.date(2026, 12, 24)) == "Notes."
+    assert rn.release_notes(text, "1.0.0", released=True, today=datetime.date(2027, 1, 2)) == "Notes."
+    with pytest.raises(rn.ReleaseNotesError, match="dated 2026-12-24, after today \\(2026-12-23\\)"):
+        rn.release_notes(text, "1.0.0", released=True, today=datetime.date(2026, 12, 23))
+    # Without --released the date is not checked at all.
+    assert rn.release_notes(text, "1.0.0", today=datetime.date(2000, 1, 1)) == "Notes."
+
+
+def test_main_refuses_a_future_date(rn, tmp_path, capsys):
+    path = tmp_path / "CHANGELOG.md"
+    path.write_text("## 1.0.0 (9999-12-31)\n\nNotes.\n", encoding="utf-8")
+    assert rn.main(["1.0.0", "--changelog", str(path)]) == 0
+    capsys.readouterr()
+    assert rn.main(["1.0.0", "--changelog", str(path), "--released"]) == 1
+    assert "dated 9999-12-31, after today" in capsys.readouterr().err
 
 
 def test_release_date_parses_only_iso_dates(rn):
