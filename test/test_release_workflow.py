@@ -68,6 +68,18 @@ def test_builds_and_checks_before_publishing(runs):
     assert tag_check < notes < build < twine < publish
 
 
+def test_installs_and_runs_the_wheel_before_publishing(runs):
+    smoke = _index(runs, "dist/*.whl")
+    install = runs[smoke]
+    # A fresh virtual environment, so the checkout and the runner's packages play no part.
+    assert "python -m venv" in install
+    assert 'pip install "$(ls dist/*.whl)"' in install
+    # The installed console script runs, including a command that computes something.
+    assert 'battery-pinn" --help' in install
+    assert 'battery-pinn" simulate' in install
+    assert _index(runs, "twine check --strict dist/*") < smoke < _index(runs, "gh release create")
+
+
 def test_release_uses_the_notes_and_attaches_the_distributions(runs):
     publish = runs[_index(runs, "gh release create")]
     notes = runs[_index(runs, "scripts/release_notes.py")]
