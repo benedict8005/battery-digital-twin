@@ -2,8 +2,10 @@ name: release
 
 # Pushing a tag such as v0.2.0 publishes a GitHub release for it. The tag must match the version
 # in pyproject.toml, and that version's section in docs/CHANGELOG.md must carry a date rather than
-# "unreleased" (scripts/release_notes.py --released checks both the section and its heading).
-# The release notes are that section; the sdist and wheel are attached to the release.
+# "unreleased" (scripts/release_notes.py --released checks both the section and its heading),
+# and the tagged commit must already be on main, since releases are made from main.
+# The release notes are that section; the sdist and wheel are attached to the release, once the
+# wheel has been installed in a fresh environment and its command line has run.
 
 on:
   push:
@@ -20,6 +22,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # full history, so the tagged commit can be checked against main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -32,12 +36,29 @@ jobs:
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Check that the tagged commit is on main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "Tag $GITHUB_REF_NAME points at $GITHUB_SHA, which is not on main; tag a commit from main" >&2
+            exit 1
+          fi
       - name: Extract the release notes from the changelog
         run: python scripts/release_notes.py "$VERSION" --released > "$RUNNER_TEMP/notes.md"
       - name: Build sdist and wheel
         run: python -m build
       - name: Check the distribution metadata
         run: twine check --strict dist/*
+      # The release attaches these files, so install the wheel in a fresh environment and run the
+      # command line once before publishing. CPU-only PyTorch keeps the install small.
+      - name: Install the wheel in a fresh environment and run it
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel-env"
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pip install "$(ls dist/*.whl)"
+          "$RUNNER_TEMP/wheel-env/bin/battery-pinn" --help
+          "$RUNNER_TEMP/wheel-env/bin/battery-pinn" simulate --json
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
