@@ -64,3 +64,15 @@ def test_relative_links_resolve():
 
 def test_branch_naming_matches_roadmap_convention():
     assert "roadmap/<issue-number>-<short-name>" in _section("Pull requests")
+
+
+def test_release_steps_match_the_release_workflow():
+    """Each command the guide says the release workflow runs is really run there."""
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    commands = re.findall(r"`(battery-pinn [^`]+)`", _section("Releasing"))
+    assert commands, "the releasing section should name the commands run against the wheel"
+    for command in commands:
+        args = command.split(" ", 1)[1]
+        assert f'/bin/battery-pinn" {args}' in release, (
+            f"CONTRIBUTING.md says the release runs `{command}`, but release.yml does not"
+        )

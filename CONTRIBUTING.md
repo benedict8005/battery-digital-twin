@@ -74,12 +74,14 @@ Larger tasks are delivered in pieces: each piece is its own branch and pull requ
 ## Releasing
 
 Releases are made by the maintainer from `main`. Replace `unreleased` in the version's heading
-in `docs/CHANGELOG.md` with the release date as `YYYY-MM-DD` (the day the tag is pushed,
-never a later day), check the notes with `python scripts/release_notes.py --released`, and push a tag `v` plus the version in
-`pyproject.toml` (for example `v0.2.0`). The workflow in `.github/workflows/release.yml` then
-checks that the tag matches the version and points at a commit on `main`, builds the sdist and
-wheel, and publishes a GitHub
-release with that changelog section as its notes and the distributions attached.
+in `docs/CHANGELOG.md` with the release date as `YYYY-MM-DD` (the day the tag is pushed, never
+a later day), check the notes with `python scripts/release_notes.py --released`, and push a tag
+`v` plus the version in `pyproject.toml` (for example `v0.2.0`). The workflow in
+`.github/workflows/release.yml` then checks that the tag matches the version and points at a
+commit on `main`, builds the sdist and wheel, installs the wheel in a fresh environment and runs
+`battery-pinn --help` and `battery-pinn simulate --json` with it, and only then publishes a
+GitHub release with that changelog section as its notes and the distributions attached. If any
+of these steps fails, nothing is published; fix the cause, delete the tag and push it again.
 
 ## Reporting bugs and asking for features
 
