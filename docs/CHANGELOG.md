@@ -40,6 +40,9 @@ and the `yaml`, `docs` and `dev` extras. CI builds the sdist and wheel, checks t
 it. A Sphinx site in `docs/` holds an API reference for every module, a page deriving the PDE
 system and its units, and a tutorial based on the synthetic demo; CI builds it with warnings as
 errors. `CONTRIBUTING.md` and issue forms for bug reports and feature requests were added.
+Pushing a version tag publishes a GitHub release with the notes taken from this changelog, once
+the workflow has checked that the tag matches the package version and is on `main`, that the
+version's section is dated, and that the built wheel installs and starts in a fresh environment.
 
 ## 0.1.0 (2026-10-19)
 
