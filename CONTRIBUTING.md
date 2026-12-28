@@ -79,8 +79,8 @@ a later day), check the notes with `python scripts/release_notes.py --released`,
 `v` plus the version in `pyproject.toml` (for example `v0.2.0`). The workflow in
 `.github/workflows/release.yml` then checks that the tag matches the version and points at a
 commit on `main`, builds the sdist and wheel, installs the wheel in a fresh environment and runs
-`battery-pinn --help` and `battery-pinn simulate --json` with it, and only then publishes a
-GitHub release with that changelog section as its notes and the distributions attached. If any
+`battery-pinn --help` and `battery-pinn simulate --json` with it, runs the whole test suite
+against the installed wheel, and only then publishes a GitHub release with that changelog section as its notes and the distributions attached. If any
 of these steps fails, nothing is published; fix the cause, delete the tag and push it again.
 
 ## Reporting bugs and asking for features

@@ -5,7 +5,8 @@ name: release
 # "unreleased" (scripts/release_notes.py --released checks both the section and its heading),
 # and the tagged commit must already be on main, since releases are made from main.
 # The release notes are that section; the sdist and wheel are attached to the release, once the
-# wheel has been installed in a fresh environment and its command line has run.
+# wheel has been installed in a fresh environment, its command line has run and the test suite
+# has passed against it.
 
 on:
   push:
@@ -19,7 +20,9 @@ jobs:
   release:
     name: publish the GitHub release
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      DDE_BACKEND: pytorch
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,9 +59,17 @@ jobs:
           python -m venv "$RUNNER_TEMP/wheel-env"
           "$RUNNER_TEMP/wheel-env/bin/python" -m pip install --upgrade pip
           "$RUNNER_TEMP/wheel-env/bin/python" -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          "$RUNNER_TEMP/wheel-env/bin/python" -m pip install "$(ls dist/*.whl)"
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pip install "$(ls dist/*.whl)[dev]"
           "$RUNNER_TEMP/wheel-env/bin/battery-pinn" --help
           "$RUNNER_TEMP/wheel-env/bin/battery-pinn" simulate --json
+      # The tests workflow also tests a wheel for this tag, but it builds its own copy and runs
+      # beside this job. Running the suite here tests the very files the release attaches.
+      # Clearing pytest's pythonpath setting means the tests import the installed wheel, never src/.
+      - name: Run the test suite against the installed wheel
+        env:
+          BATTERY_PINN_TEST_INSTALLED: "1"
+        run: |
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pytest -q -ra -o pythonpath= -p no:cacheprovider
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

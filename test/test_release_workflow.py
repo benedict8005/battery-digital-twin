@@ -86,11 +86,25 @@ def test_installs_and_runs_the_wheel_before_publishing(runs):
     install = runs[smoke]
     # A fresh virtual environment, so the checkout and the runner's packages play no part.
     assert "python -m venv" in install
-    assert 'pip install "$(ls dist/*.whl)"' in install
+    assert 'pip install "$(ls dist/*.whl)[dev]"' in install
     # The installed console script runs, including a command that computes something.
     assert 'battery-pinn" --help' in install
     assert 'battery-pinn" simulate' in install
     assert _index(runs, "twine check --strict dist/*") < smoke < _index(runs, "gh release create")
+
+
+def test_runs_the_test_suite_against_the_wheel_before_publishing(workflow, runs):
+    (job,) = workflow["jobs"].values()
+    suite = _index(runs, "-m pytest")
+    run = runs[suite]
+    # The same fresh environment the wheel was installed into, not the runner's Python.
+    assert '"$RUNNER_TEMP/wheel-env/bin/python" -m pytest' in run
+    # Without the pythonpath setting from pyproject.toml the tests import the wheel, not src/.
+    assert "-o pythonpath=" in run
+    (step,) = [s for s in job["steps"] if s.get("run") == run]
+    assert step["env"]["BATTERY_PINN_TEST_INSTALLED"] == "1"
+    assert job["env"]["DDE_BACKEND"] == "pytorch"
+    assert _index(runs, "dist/*.whl") < suite < _index(runs, "gh release create")
 
 
 def test_release_uses_the_notes_and_attaches_the_distributions(runs):
