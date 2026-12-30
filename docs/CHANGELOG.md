@@ -42,7 +42,9 @@ system and its units, and a tutorial based on the synthetic demo; CI builds it w
 errors. `CONTRIBUTING.md` and issue forms for bug reports and feature requests were added.
 Pushing a version tag publishes a GitHub release with the notes taken from this changelog, once
 the workflow has checked that the tag matches the package version and is on `main`, that the
-version's section is dated, and that the built wheel installs and starts in a fresh environment.
+version's section is dated, and that the built wheel installs in a fresh environment, starts and
+passes the test suite. The sdist carries the whole test suite and the files it checks, so the
+tests also run from an unpacked sdist.
 
 ## 0.1.0 (2026-10-19)
 
