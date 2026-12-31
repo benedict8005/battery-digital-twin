@@ -5,7 +5,7 @@ Release notes for each tagged version of the `battery-pinn` package come first, 
 release on GitHub uses. The numbered history of the research pipeline before the first package
 release follows under "Before 0.1.0".
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-21)
 
 Turns the package released as 0.1.0 into a tested, typed and documented one. None of the
 changes below alters what training or evaluation computes; the results in `docs/RESULTS.md`
@@ -40,6 +40,11 @@ and the `yaml`, `docs` and `dev` extras. CI builds the sdist and wheel, checks t
 it. A Sphinx site in `docs/` holds an API reference for every module, a page deriving the PDE
 system and its units, and a tutorial based on the synthetic demo; CI builds it with warnings as
 errors. `CONTRIBUTING.md` and issue forms for bug reports and feature requests were added.
+Pushing a version tag publishes a GitHub release with the notes taken from this changelog, once
+the workflow has checked that the tag matches the package version and is on `main`, that the
+version's section is dated, and that the built wheel installs in a fresh environment, starts and
+passes the test suite. The sdist carries the whole test suite and the files it checks, so the
+tests also run from an unpacked sdist.
 
 ## 0.1.0 (2026-10-19)
 

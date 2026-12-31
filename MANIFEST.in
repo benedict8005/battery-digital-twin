@@ -1,0 +1,10 @@
+# The sdist carries the whole test suite and the repository files it checks (changelog, docs,
+# scripts, workflows, issue forms, CONTRIBUTING.md and the files it links to), so the tests can run from an unpacked sdist.
+# setuptools adds src/, README.md, LICENSE and test/test_*.py by itself, but not conftest.py.
+graft test
+graft docs
+prune docs/_build
+graft scripts
+graft .github
+include CONTRIBUTING.md ROADMAP.md requirements.txt requirements-dev.txt data/README.md
+global-exclude *.py[cod]

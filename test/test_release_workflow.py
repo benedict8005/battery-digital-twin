@@ -52,6 +52,18 @@ def test_checks_the_tag_against_pyproject(runs):
     assert "exit 1" in check
 
 
+def test_refuses_a_tag_that_is_not_on_main(workflow, runs):
+    (job,) = workflow["jobs"].values()
+    checkout = job["steps"][0]
+    assert checkout["uses"].startswith("actions/checkout@")
+    # A shallow clone has no history to compare against main.
+    assert checkout["with"]["fetch-depth"] == 0
+    check = runs[_index(runs, "merge-base --is-ancestor")]
+    assert "git fetch --no-tags origin main" in check
+    assert '"$GITHUB_SHA" FETCH_HEAD' in check
+    assert "exit 1" in check
+
+
 def test_notes_come_from_the_changelog_and_must_be_dated(runs):
     notes = runs[_index(runs, "scripts/release_notes.py")]
     assert '"$VERSION"' in notes
@@ -61,11 +73,38 @@ def test_notes_come_from_the_changelog_and_must_be_dated(runs):
 
 def test_builds_and_checks_before_publishing(runs):
     tag_check = _index(runs, "GITHUB_REF_NAME")
+    on_main = _index(runs, "merge-base --is-ancestor")
     notes = _index(runs, "scripts/release_notes.py")
     build = _index(runs, "python -m build")
     twine = _index(runs, "twine check --strict dist/*")
     publish = _index(runs, "gh release create")
-    assert tag_check < notes < build < twine < publish
+    assert tag_check < on_main < notes < build < twine < publish
+
+
+def test_installs_and_runs_the_wheel_before_publishing(runs):
+    smoke = _index(runs, "dist/*.whl")
+    install = runs[smoke]
+    # A fresh virtual environment, so the checkout and the runner's packages play no part.
+    assert "python -m venv" in install
+    assert 'pip install "$(ls dist/*.whl)[dev]"' in install
+    # The installed console script runs, including a command that computes something.
+    assert 'battery-pinn" --help' in install
+    assert 'battery-pinn" simulate' in install
+    assert _index(runs, "twine check --strict dist/*") < smoke < _index(runs, "gh release create")
+
+
+def test_runs_the_test_suite_against_the_wheel_before_publishing(workflow, runs):
+    (job,) = workflow["jobs"].values()
+    suite = _index(runs, "-m pytest")
+    run = runs[suite]
+    # The same fresh environment the wheel was installed into, not the runner's Python.
+    assert '"$RUNNER_TEMP/wheel-env/bin/python" -m pytest' in run
+    # Without the pythonpath setting from pyproject.toml the tests import the wheel, not src/.
+    assert "-o pythonpath=" in run
+    (step,) = [s for s in job["steps"] if s.get("run") == run]
+    assert step["env"]["BATTERY_PINN_TEST_INSTALLED"] == "1"
+    assert job["env"]["DDE_BACKEND"] == "pytorch"
+    assert _index(runs, "dist/*.whl") < suite < _index(runs, "gh release create")
 
 
 def test_release_uses_the_notes_and_attaches_the_distributions(runs):
