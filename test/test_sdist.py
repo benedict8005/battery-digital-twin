@@ -86,3 +86,31 @@ def test_sdist_contains_every_file_the_tests_read(sdist_files):
 def test_sdist_contains_no_cached_or_built_files(sdist_files):
     stray = sorted(name for name in sdist_files if IGNORED_PARTS.intersection(name.split("/")) or name.endswith(".pyc"))
     assert not stray, f"the sdist should not carry generated files: {stray}"
+
+
+def _package_job_runs():
+    yaml = pytest.importorskip("yaml")
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8"))
+    return [step for step in workflow["jobs"]["package"]["steps"] if "run" in step]
+
+
+def test_ci_runs_the_tests_from_the_unpacked_sdist():
+    # The contents check above runs everywhere; CI also proves the sdist builds and its suite passes.
+    steps = _package_job_runs()
+    matches = [step for step in steps if "sdist-env" in step["run"]]
+    assert len(matches) == 1, "the package job should have one step that tests the sdist"
+    (step,) = matches
+    run = step["run"]
+    assert 'tar -xzf "$SDIST"' in run
+    # Installing from the sdist itself (not the wheel) is what makes pip build it.
+    assert 'pip install "$SDIST[dev]"' in run
+    assert "cd " in run and run.index("cd ") < run.index("-m pytest")
+    assert "-o pythonpath=" in run
+    assert step["env"]["BATTERY_PINN_TEST_INSTALLED"] == "1"
+
+
+def test_ci_tests_the_sdist_after_building_it():
+    runs = [step["run"] for step in _package_job_runs()]
+    build = next(i for i, run in enumerate(runs) if "python -m build" in run)
+    sdist = next(i for i, run in enumerate(runs) if "sdist-env" in run)
+    assert build < sdist
